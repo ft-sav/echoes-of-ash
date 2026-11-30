@@ -246,19 +246,9 @@ export function createGameUI(drawStaticMinimap, { onSelectWeapon, onBuyItem, onC
 
   // Loading Screen lives outside #game-ui so it renders cleanly over the 3D showcase before the menu
   const loadEl = document.createElement('div');
-  loadEl.id = 'loading-screen';
-  loadEl.innerHTML = `
-    <div id="load-top">
-      <div id="load-brand">ECHOES OF ASH</div>
-      <div id="load-skip">[ CLICK TO SKIP ]</div>
-    </div>
-    <div id="load-bottom">
-      <div id="load-kicker">ENTERING THE VALLEY</div>
-      <div id="load-slide-title">SHIVERPEAK SANCTUM</div>
-      <div id="load-slide-desc">The Frostbound Sovereign guards the frozen northern highlands.</div>
-      <div id="load-bar-track"><div id="load-bar-fill"></div></div>
-    </div>
-  `;
+loadEl.id = 'loading-screen';
+loadEl.className = 'done';
+loadEl.style.display = 'none';
   document.body.appendChild(loadEl);
 
   const loadKicker = loadEl.querySelector('#load-kicker');
@@ -523,7 +513,7 @@ export function createGameUI(drawStaticMinimap, { onSelectWeapon, onBuyItem, onC
     items.forEach((it) => {
       const row = document.createElement('div'); row.className = 'shop-row';
       const isQuest = Boolean(it.isQuest);
-      const disabled = isQuest ? Boolean(it.disabled) : (it.owned || coins < it.cost);
+      const disabled = Boolean(it.disabled) || (!isQuest && (it.owned || coins < it.cost));
       const label = it.btnLabel || (it.owned ? 'OWNED' : `${it.cost} COINS`);
       row.innerHTML = `<div class="shop-info"><b>${it.name}</b><small>${it.desc}</small></div><button class="shop-btn${isQuest ? ' quest-btn' : ''}" type="button" ${disabled ? 'disabled' : ''}>${label}</button>`;
       row.querySelector('.shop-btn').addEventListener('click', (e) => { e.stopPropagation(); onBuyItem(it.id); });

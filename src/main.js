@@ -874,7 +874,7 @@ objectiveBeacon.visible = false; scene.add(objectiveBeacon);
 // =========================================================
 // 7. STATE, 5.5s BIOME/BOSS LOADING, VENDORS & SIDE QUESTS
 // =========================================================
-let appState = 'loading'; // 'loading' | 'menu' | 'playing' | 'cutscene' | 'defeat' | 'celebrate' | 'credits'
+let appState = 'menu'; // 'loading' | 'menu' | 'playing' | 'cutscene' | 'defeat' | 'celebrate' | 'credits'
 let loadingTimer = 0;
 const LOADING_DURATION = 5.5;
 
@@ -966,25 +966,42 @@ function getPreferredMeleeId() {
 }
 
 // Multi-Vendor Items & Side Quests
+function isPostGameUnlocked() {
+  return gameMode === 'open' || storyStage >= 8;
+}
+
 function getVendorShopData(vendor) {
+  const unlocked = isPostGameUnlocked();
+
   if (vendor === 'herbalist') {
     const jq = sideQuests.jungle;
     const jDone = jungleKills >= jq.target;
     return {
       title: 'HERBALIST SANCTUARY',
       items: [
-        { id: 'elixir', name: 'Heartroot Vitality Elixir', desc: 'Permanently increases Max HP by +30 & restores full health', cost: 65, owned: shopOwned.elixir },
-        { id: 'charm',  name: 'Galewind Stride Charm',     desc: 'Increases foot & warhorse movement speed by +18%',         cost: 75, owned: shopOwned.charm },
+        {
+          id: 'elixir', name: 'Heartroot Vitality Elixir',
+          desc: unlocked ? 'Permanently increases Max HP by +30 & restores full health' : 'Complete the Main Story to unlock',
+          cost: 65, owned: shopOwned.elixir, disabled: !unlocked,
+          btnLabel: !unlocked ? 'LOCKED' : undefined,
+        },
+        {
+          id: 'charm', name: 'Galewind Stride Charm',
+          desc: unlocked ? 'Increases foot & warhorse movement speed by +18%' : 'Complete the Main Story to unlock',
+          cost: 75, owned: shopOwned.charm, disabled: !unlocked,
+          btnLabel: !unlocked ? 'LOCKED' : undefined,
+        },
         {
           id: 'quest_jungle', isQuest: true,
           name: `Bounty: Canopy Purge (${Math.min(jungleKills, jq.target)}/${jq.target})`,
-          desc: `Clear ${jq.target} hostile beasts in Deepwood Jungle · Reward: ${jq.reward} Coins`,
-          btnLabel: jq.claimed ? 'COMPLETED' : !jq.accepted ? 'ACCEPT' : jDone ? `CLAIM ${jq.reward}G` : 'IN PROGRESS',
-          disabled: jq.claimed || (jq.accepted && !jDone),
+          desc: unlocked ? `Clear ${jq.target} hostile beasts in Deepwood Jungle · Reward: ${jq.reward} Coins` : 'Complete the Main Story to unlock side quests',
+          btnLabel: !unlocked ? 'LOCKED' : jq.claimed ? 'COMPLETED' : !jq.accepted ? 'ACCEPT' : jDone ? `CLAIM ${jq.reward}G` : 'IN PROGRESS',
+          disabled: !unlocked || jq.claimed || (jq.accepted && !jDone),
         },
       ],
     };
   }
+
   if (vendor === 'tavern') {
     const cq = sideQuests.caldera;
     const sq = sideQuests.swamp;
@@ -993,64 +1010,43 @@ function getVendorShopData(vendor) {
     return {
       title: 'ASHENBROOK TAVERN & BOUNTY BOARD',
       items: [
-        { id: 'feast', name: 'Spiced Boar & Mead Feast', desc: 'Hearty meal that immediately restores your full HP', cost: 25, owned: false },
+        {
+          id: 'feast', name: 'Spiced Boar & Mead Feast',
+          desc: unlocked ? 'Hearty meal that immediately restores your full HP' : 'Complete the Main Story to unlock',
+          cost: 25, owned: false, disabled: !unlocked,
+          btnLabel: !unlocked ? 'LOCKED' : undefined,
+        },
         {
           id: 'quest_caldera', isQuest: true,
           name: `Bounty: Cinder Cull (${Math.min(calderaKills, cq.target)}/${cq.target})`,
-          desc: `Slay ${cq.target} volcanic foes in Ashen Caldera · Reward: ${cq.reward} Coins`,
-          btnLabel: cq.claimed ? 'COMPLETED' : !cq.accepted ? 'ACCEPT' : cDone ? `CLAIM ${cq.reward}G` : 'IN PROGRESS',
-          disabled: cq.claimed || (cq.accepted && !cDone),
+          desc: unlocked ? `Slay ${cq.target} volcanic foes in Ashen Caldera · Reward: ${cq.reward} Coins` : 'Complete the Main Story to unlock side quests',
+          btnLabel: !unlocked ? 'LOCKED' : cq.claimed ? 'COMPLETED' : !cq.accepted ? 'ACCEPT' : cDone ? `CLAIM ${cq.reward}G` : 'IN PROGRESS',
+          disabled: !unlocked || cq.claimed || (cq.accepted && !cDone),
         },
         {
           id: 'quest_swamp', isQuest: true,
           name: `Bounty: Fenlight Cleansing (${Math.min(swampKills, sq.target)}/${sq.target})`,
-          desc: `Slay ${sq.target} marsh creatures in Misty Fenlands · Reward: ${sq.reward} Coins`,
-          btnLabel: sq.claimed ? 'COMPLETED' : !sq.accepted ? 'ACCEPT' : sDone ? `CLAIM ${sq.reward}G` : 'IN PROGRESS',
-          disabled: sq.claimed || (sq.accepted && !sDone),
+          desc: unlocked ? `Slay ${sq.target} marsh creatures in Misty Fenlands · Reward: ${sq.reward} Coins` : 'Complete the Main Story to unlock side quests',
+          btnLabel: !unlocked ? 'LOCKED' : sq.claimed ? 'COMPLETED' : !sq.accepted ? 'ACCEPT' : sDone ? `CLAIM ${sq.reward}G` : 'IN PROGRESS',
+          disabled: !unlocked || sq.claimed || (sq.accepted && !sDone),
         },
       ],
     };
   }
+
   return {
     title: 'ASHENBROOK BLACKSMITH',
     items: [
-      { id: 'armor',     name: 'Steel Knight Armor',  desc: 'Forged plate cuirass, barbute helm & crimson cape',     cost: 55, owned: shopOwned.armor },
-      { id: 'sword',     name: 'Forged Broadsword',   desc: 'Balanced medium-weight 3-hit steel blade',              cost: 55, owned: shopOwned.sword },
-      { id: 'whetstone', name: 'Sun-Tempered Edge',   desc: 'Permanently sharpens all melee blades (+6 Damage)',     cost: 80, owned: shopOwned.whetstone },
+      { id: 'armor', name: 'Steel Knight Armor', desc: 'Forged plate cuirass, barbute helm & crimson cape', cost: 55, owned: shopOwned.armor },
+      { id: 'sword', name: 'Forged Broadsword', desc: 'Balanced medium-weight 3-hit steel blade', cost: 55, owned: shopOwned.sword },
+      {
+        id: 'whetstone', name: 'Sun-Tempered Edge',
+        desc: unlocked ? 'Permanently sharpens all melee blades (+6 Damage)' : 'Complete the Main Story to unlock',
+        cost: 80, owned: shopOwned.whetstone, disabled: !unlocked,
+        btnLabel: !unlocked ? 'LOCKED' : undefined,
+      },
     ],
   };
-}
-
-function showUnlockShowcase(modelId, title, desc, onDone) {
-  while (showcasePedestal.children.length) showcasePedestal.remove(showcasePedestal.children[0]);
-  const model = buildWeaponModel(modelId);
-  model.scale.setScalar(modelId === 'armor' || modelId === 'legend_armor' ? 1.55 : 1.7);
-  if (modelId === 'sword' || modelId === 'legend_sword' || modelId === 'frostcleaver' || modelId === 'khopesh') model.position.y = -0.9;
-  showcasePedestal.add(model);
-  showcasePedestal.rotation.set(0.18, 0, 0);
-  showcaseStage.visible = true;
-  ui.openShowcase(title, desc, () => {
-    showcaseStage.visible = false;
-    if (onDone) onDone();
-  });
-}
-
-function activateRelicHunt() {
-  world.relics.forEach((r) => { r.group.visible = !r.collected; });
-  updateRelicObjective();
-}
-
-function updateRelicObjective() {
-  const total = world.relics.length;
-  if (relicsCollected >= total) {
-    ui.setObjective('CHAMPION OF ASH', 'All 5 Ashen Relics attuned! Visit village merchants or roam freely on your warhorse.', `Max HP Blessed (${maxHP})`);
-  } else {
-    ui.setObjective(
-      'ASHEN RELIC HUNT',
-      'Explore all 5 outer biomes — Snow, Ashen Caldera, Jungle, Swamp & Desert — and attune the glowing Relics [T].',
-      `Relics Attuned: ${relicsCollected}/${total}`
-    );
-  }
 }
 
 function getNearestUncollectedRelic(fromPos) {
@@ -1073,6 +1069,8 @@ const ui = createGameUI(world.drawStaticMinimap, {
     }
   },
   onBuyItem(id) {
+    if (!isPostGameUnlocked() && id !== 'armor' && id !== 'sword') return;
+
     // Side Quest Accept / Claim Handler
     if (id.startsWith('quest_')) {
       const key = id.replace('quest_', '');
@@ -1220,8 +1218,10 @@ ui.setLoadingSkipHandler(() => { if (loadingTimer > 1.2) finishLoadingToMenu(); 
 // Dismiss initial HTML boot cover immediately so the 3D showcase renders cleanly
 const bootCover = document.getElementById('boot-cover');
 if (bootCover) {
-  bootCover.classList.add('fade-out');
-  setTimeout(() => bootCover.remove(), 500);
+  setTimeout(() => {
+    bootCover.classList.add('fade-out');
+    setTimeout(() => bootCover.remove(), 500);
+  }, 1200);
 }
 
 // --- BOSS ENTRY CUTSCENES ---
