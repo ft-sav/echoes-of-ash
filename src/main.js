@@ -25,18 +25,14 @@ import {
   BLACKSMITH_POS,
   HERBALIST_POS,
   TAVERN_KEEPER_POS,
-  CALDERA_POS,
   JUNGLE_RUINS_POS,
-  JUNGLE_POND_POS,
-  SWAMP_CENTER,
-  DESERT_TEMPLE_POS,
   DESERT_ENTRANCE_POS,
   TEMPLE_ARENA_CENTER,
   TEMPLE_ARENA_HALF,
 } from './world.js';
 
 // =========================================================
-// 1. LOCKED HYBRID "REEL" ASCII SHADER
+// 1. HYBRID ASCII POST-PROCESSING SHADER
 // =========================================================
 const CHARS = " .'`,-:;~=+*!ivco08Q#MW%@";
 
@@ -614,12 +610,12 @@ function updateKnightCape(knight, dt, t, windX, windZ, moveSpeed) {
 // 4. WEAPON REGISTRY
 // =========================================================
 const WEAPON_DEFS = {
-  bow:          { id: 'bow',          short: 'HUNTER BOW',  name: 'HUNTER BOW',      tag: 'SPACE / RMB', desc: 'Hold Space/RMB to lock-on & charge arrows', type: 'ranged', dmgMin: 13, dmgMax: 26, speed: 24, color: 0xffe088, cd: 0.52 },
-  crossbow:     { id: 'crossbow',     short: 'CROSSBOW',    name: 'ASHEN CROSSBOW',  tag: 'SPACE / RMB', desc: 'High-accuracy piercing bolts',               type: 'ranged', dmgMin: 21, dmgMax: 38, speed: 34, color: 0x66ffee, cd: 0.45 },
-  sword:        { id: 'sword',        short: 'IRON SWORD',  name: 'FORGED SWORD',    tag: 'MELEE [LMB]', desc: 'Balanced medium-weight 3-hit steel blade',  type: 'melee',  dmg: 18, heavyDmg: 27, reach: 2.8,  cd: 0.36, swingDur: 0.24, arcHex: 0xd8f6ff },
-  legend_sword: { id: 'legend_sword', short: 'SUNFORGED',   name: 'SUNFORGED BLADE', tag: 'MELEE [LMB]', desc: 'Swift village-blessed legendary sword',     type: 'melee',  dmg: 24, heavyDmg: 35, reach: 3.05, cd: 0.31, swingDur: 0.21, arcHex: 0xffe077 },
-  frostcleaver: { id: 'frostcleaver', short: 'FROSTCLEAVER',name: 'FROSTCLEAVER',    tag: 'HEAVY AXE',   desc: 'Heavy glacial axe — slower, chills foes',   type: 'melee',  dmg: 28, heavyDmg: 40, reach: 3.15, cd: 0.56, swingDur: 0.34, arcHex: 0x88eeff, chill: true },
-  khopesh:      { id: 'khopesh',      short: 'SUN KHOPESH', name: 'SOLAR KHOPESH',   tag: 'BOSS BLADE',  desc: 'Curved desert blade — steady wide cleave',  type: 'melee',  dmg: 26, heavyDmg: 38, reach: 3.1,  cd: 0.44, swingDur: 0.28, arcHex: 0xffaa44 },
+  bow:          { id: 'bow',          short: 'HUNTER BOW',   name: 'HUNTER BOW',      tag: 'SPACE / RMB', desc: 'Hold Space/RMB to lock-on & charge arrows', type: 'ranged', dmgMin: 13, dmgMax: 26, speed: 24, color: 0xffe088, cd: 0.52 },
+  crossbow:     { id: 'crossbow',     short: 'CROSSBOW',     name: 'ASHEN CROSSBOW',  tag: 'SPACE / RMB', desc: 'High-accuracy piercing bolts',               type: 'ranged', dmgMin: 21, dmgMax: 38, speed: 34, color: 0x66ffee, cd: 0.45 },
+  sword:        { id: 'sword',        short: 'IRON SWORD',   name: 'FORGED SWORD',    tag: 'MELEE [LMB]', desc: 'Balanced medium-weight 3-hit steel blade',  type: 'melee',  dmg: 18, heavyDmg: 27, reach: 2.8,  cd: 0.36, swingDur: 0.24, arcHex: 0xd8f6ff },
+  legend_sword: { id: 'legend_sword', short: 'SUNFORGED',    name: 'SUNFORGED BLADE', tag: 'MELEE [LMB]', desc: 'Swift village-blessed legendary sword',     type: 'melee',  dmg: 24, heavyDmg: 35, reach: 3.05, cd: 0.31, swingDur: 0.21, arcHex: 0xffe077 },
+  frostcleaver: { id: 'frostcleaver', short: 'FROSTCLEAVER', name: 'FROSTCLEAVER',    tag: 'HEAVY AXE',   desc: 'Heavy glacial axe — slower, chills foes',   type: 'melee',  dmg: 28, heavyDmg: 40, reach: 3.15, cd: 0.56, swingDur: 0.34, arcHex: 0x88eeff, chill: true },
+  khopesh:      { id: 'khopesh',      short: 'SUN KHOPESH',  name: 'SOLAR KHOPESH',   tag: 'BOSS BLADE',  desc: 'Curved desert blade — steady wide cleave',  type: 'melee',  dmg: 26, heavyDmg: 38, reach: 3.1,  cd: 0.44, swingDur: 0.28, arcHex: 0xffaa44 },
 };
 
 // =========================================================
@@ -803,7 +799,7 @@ const mobs = [
   createMob(3.5, -24, 'raider', 'raid'),
   createMob(-5.2, -26, 'pyro_imp', 'raid'),
   createMob(5.2, -26, 'pyro_imp', 'raid'),
-  // Snow Biome Mobs (hidden early in Story Mode; spawn after Village Armory visit)
+  // Snow Biome Mobs (hidden early in Story Mode; spawn once geared at Village)
   createMob(-74, -46, 'frost_kin', 'snow'),
   createMob(-40, -52, 'frost_caster', 'snow'),
   createMob(-62, -77, 'frost_kin', 'snow'),
@@ -872,12 +868,9 @@ const objectiveBeacon = new THREE.Mesh(
 objectiveBeacon.visible = false; scene.add(objectiveBeacon);
 
 // =========================================================
-// 7. STATE, 5.5s BIOME/BOSS LOADING, VENDORS & SIDE QUESTS
+// 7. STATE, SYNCHRONOUS STORY PROGRESSION & LOCKED VENDORS
 // =========================================================
-let appState = 'menu'; // 'loading' | 'menu' | 'playing' | 'cutscene' | 'defeat' | 'celebrate' | 'credits'
-let loadingTimer = 0;
-const LOADING_DURATION = 5.5;
-
+let appState = 'menu'; // 'menu' | 'playing' | 'cutscene' | 'defeat' | 'celebrate' | 'credits'
 let gameMode = null;
 let storyStage = 0;
 let runTime = 0;
@@ -889,6 +882,7 @@ let celebrateTimer = 0;
 let confettiTick = 0;
 let defeatTimer = 0;
 let frostBossTriggered = false;
+let raidCompleted = false;
 let pharaohDefeated = false;
 
 let maxHP = 100;
@@ -928,6 +922,7 @@ const storyObjectivePos = new THREE.Vector3();
 function getActivePos() { return isMounted ? horse.root.position : knight.group.position; }
 function getActiveYaw() { return isMounted ? horse.yaw : knight.yaw; }
 function flashMsg(text) { if (!msgEl) return; msgEl.textContent = text; setTimeout(() => { if (msgEl.textContent === text) msgEl.textContent = ''; }, 1700); }
+function isPostGameUnlocked() { return gameMode === 'open' || storyStage >= 8; }
 
 function applyEquipmentVisuals() {
   knight.steelArmorGroup.visible = armorTier >= 1;
@@ -965,11 +960,7 @@ function getPreferredMeleeId() {
   return null;
 }
 
-// Multi-Vendor Items & Side Quests
-function isPostGameUnlocked() {
-  return gameMode === 'open' || storyStage >= 8;
-}
-
+// Multi-Vendor Items & Side Quests (Locked until Full Story is Completed)
 function getVendorShopData(vendor) {
   const unlocked = isPostGameUnlocked();
 
@@ -1038,7 +1029,7 @@ function getVendorShopData(vendor) {
     title: 'ASHENBROOK BLACKSMITH',
     items: [
       { id: 'armor', name: 'Steel Knight Armor', desc: 'Forged plate cuirass, barbute helm & crimson cape', cost: 55, owned: shopOwned.armor },
-      { id: 'sword', name: 'Forged Broadsword', desc: 'Balanced medium-weight 3-hit steel blade', cost: 55, owned: shopOwned.sword },
+      { id: 'sword', name: 'Forged Broadsword',  desc: 'Balanced medium-weight 3-hit steel blade',          cost: 55, owned: shopOwned.sword },
       {
         id: 'whetstone', name: 'Sun-Tempered Edge',
         desc: unlocked ? 'Permanently sharpens all melee blades (+6 Damage)' : 'Complete the Main Story to unlock',
@@ -1047,6 +1038,38 @@ function getVendorShopData(vendor) {
       },
     ],
   };
+}
+
+function showUnlockShowcase(modelId, title, desc, onDone) {
+  while (showcasePedestal.children.length) showcasePedestal.remove(showcasePedestal.children[0]);
+  const model = buildWeaponModel(modelId);
+  model.scale.setScalar(modelId === 'armor' || modelId === 'legend_armor' ? 1.55 : 1.7);
+  if (modelId === 'sword' || modelId === 'legend_sword' || modelId === 'frostcleaver' || modelId === 'khopesh') model.position.y = -0.9;
+  showcasePedestal.add(model);
+  showcasePedestal.rotation.set(0.18, 0, 0);
+  showcaseStage.visible = true;
+  ui.openShowcase(title, desc, () => {
+    showcaseStage.visible = false;
+    if (onDone) onDone();
+  });
+}
+
+function activateRelicHunt() {
+  world.relics.forEach((r) => { r.group.visible = !r.collected; });
+  updateRelicObjective();
+}
+
+function updateRelicObjective() {
+  const total = world.relics.length;
+  if (relicsCollected >= total) {
+    ui.setObjective('CHAMPION OF ASH', 'All 5 Ashen Relics attuned! Visit village merchants or roam freely on your warhorse.', `Max HP Blessed (${maxHP})`);
+  } else {
+    ui.setObjective(
+      'ASHEN RELIC HUNT',
+      'Explore all 5 outer biomes — Snow, Ashen Caldera, Jungle, Swamp & Desert — and attune the glowing Relics [T].',
+      `Relics Attuned: ${relicsCollected}/${total}`
+    );
+  }
 }
 
 function getNearestUncollectedRelic(fromPos) {
@@ -1071,7 +1094,6 @@ const ui = createGameUI(world.drawStaticMinimap, {
   onBuyItem(id) {
     if (!isPostGameUnlocked() && id !== 'armor' && id !== 'sword') return;
 
-    // Side Quest Accept / Claim Handler
     if (id.startsWith('quest_')) {
       const key = id.replace('quest_', '');
       const q = sideQuests[key];
@@ -1095,7 +1117,7 @@ const ui = createGameUI(world.drawStaticMinimap, {
 
     const data = getVendorShopData(currentVendor);
     const item = data.items.find((i) => i.id === id);
-    if (!item || item.owned || coins < item.cost) return;
+    if (!item || item.owned || item.disabled || coins < item.cost) return;
     coins -= item.cost;
 
     if (id === 'feast') {
@@ -1118,15 +1140,18 @@ const ui = createGameUI(world.drawStaticMinimap, {
     spawnParticles(getActivePos(), 0xffe066, 16, { spread: 7, upRand: 4 });
     refreshStatus();
 
-    const allCoreBought = gameMode === 'story' && storyStage === 3.5 && shopOwned.armor && shopOwned.sword;
-    const modelMap = { armor: 'armor', sword: 'sword', whetstone: 'legend_sword', elixir: 'elixir', charm: 'charm' };
+    const triggerRaidNow = gameMode === 'story' && storyStage === 3.5 && shopOwned.armor && shopOwned.sword;
     ui.closeShop();
+
+    if (triggerRaidNow) {
+      startWardenMarchCutscene();
+      return;
+    }
+
+    const modelMap = { armor: 'armor', sword: 'sword', whetstone: 'legend_sword', elixir: 'elixir', charm: 'charm' };
     showUnlockShowcase(modelMap[id] || 'sword', item.name.toUpperCase(), item.desc, () => {
-      if (allCoreBought) startWardenMarchCutscene();
-      else {
-        const next = getVendorShopData(currentVendor);
-        ui.openShop(coins, next.items, next.title);
-      }
+      const next = getVendorShopData(currentVendor);
+      ui.openShop(coins, next.items, next.title);
     });
   },
   onCloseShop() { refreshStatus(); },
@@ -1146,10 +1171,20 @@ const ui = createGameUI(world.drawStaticMinimap, {
     spiritTrail.visible = false;
     objectiveBeacon.visible = false;
     activateRelicHunt();
-    ui.showDialogue('YOUR WARHORSE AWAITS! PRESS [R] TO RIDE, HUNT THE 5 ASHEN RELICS, OR TAKE BOUNTIES IN THE VILLAGE.', 7.0);
+    ui.showDialogue('YOUR WARHORSE AWAITS! PRESS [R] TO RIDE. VILLAGE VENDORS, BOUNTIES & ALL 5 ASHEN RELICS ARE NOW UNLOCKED!', 7.5);
     refreshStatus();
   },
 });
+
+// Keep the old 3D showcase overlay permanently hidden; use only the clean black HTML boot screen
+ui.hideLoadingScreen();
+const bootCover = document.getElementById('boot-cover');
+if (bootCover) {
+  setTimeout(() => {
+    bootCover.classList.add('fade-out');
+    setTimeout(() => bootCover.remove(), 500);
+  }, 1100);
+}
 
 function refreshStatus() {
   const wLabel = activeWeaponId ? WEAPON_DEFS[activeWeaponId].short : 'UNARMED';
@@ -1169,15 +1204,15 @@ function clearCombatEntities() {
 
 function setStoryStage(stage) {
   storyStage = stage;
-  spiritTrail.visible = stage < 7 && stage !== 4;
-  objectiveBeacon.visible = stage < 7 && stage !== 4;
+  spiritTrail.visible = stage >= 1 && stage < 7 && stage !== 4;
+  objectiveBeacon.visible = stage >= 1 && stage < 7 && stage !== 4;
 
   if (stage === 1) {
     storyObjectivePos.copy(SHELTER_LOOT_POS);
     ui.setObjective('SEEK SHELTER', 'Step inside the half-broken snow shelter and search the crate with [T].', 'You are unarmed');
   } else if (stage === 2) {
     storyObjectivePos.copy(SNOW_MONUMENT_POS);
-    ui.setObjective('SHIVERPEAK SANCTUM', 'Cross into the ancient Frost Sanctum ahead.', 'Hold [SPACE / RMB] to lock-on & charge Bow');
+    ui.setObjective('SHIVERPEAK SANCTUM', 'Head towards the Frost Sanctum monument and defeat the Frostbound Sovereign.', 'Hold [SPACE / RMB] to lock-on & charge Bow');
   } else if (stage === 2.5) {
     storyObjectivePos.copy(bossLootGroup.position);
     ui.setObjective('CLAIM BOSS WEAPON', 'Walk over the fallen Frostcleaver and press [T] to claim it.', 'Coins auto-collected');
@@ -1204,26 +1239,6 @@ function setStoryStage(stage) {
   objectiveBeacon.position.set(storyObjectivePos.x, 8, storyObjectivePos.z);
 }
 
-// --- CINEMATIC 5.5s LOADING SHOWCASE HANDOFF ---
-function finishLoadingToMenu() {
-  if (appState !== 'loading') return;
-  appState = 'menu';
-  frostBoss.group.visible = false;
-  wardenBoss.group.visible = false;
-  ui.hideLoadingScreen();
-  menu.open();
-}
-ui.setLoadingSkipHandler(() => { if (loadingTimer > 1.2) finishLoadingToMenu(); });
-
-// Dismiss initial HTML boot cover immediately so the 3D showcase renders cleanly
-const bootCover = document.getElementById('boot-cover');
-if (bootCover) {
-  setTimeout(() => {
-    bootCover.classList.add('fade-out');
-    setTimeout(() => bootCover.remove(), 500);
-  }, 1200);
-}
-
 // --- BOSS ENTRY CUTSCENES ---
 function startFrostBossCutscene() {
   frostBossTriggered = true;
@@ -1244,7 +1259,6 @@ function startWardenMarchCutscene() {
   cutscene.type = 'warden_march'; cutscene.timer = 0; cutscene.duration = 3.2; cutscene.impacted = false;
   isChargingRanged = false; bowCharge = 0;
 
-  // Now that the player is geared up in the village, populate the Snow Highlands with roaming foes too!
   mobs.filter((m) => m.role === 'snow').forEach((m) => { m.group.visible = true; });
 
   scene.background.setHex(0x140b0e); scene.fog.color.setHex(0x140b0e);
@@ -1280,6 +1294,9 @@ function resetWorldForMode(mode) {
   ui.setVisible(true);
   ui.resetArea();
   ui.hideTutorialHint();
+  ui.closeShowcase();
+  ui.closeShop();
+  ui.closeWeaponWheel(false);
   clearCombatEntities();
 
   maxHP = 100;
@@ -1297,6 +1314,7 @@ function resetWorldForMode(mode) {
   activeBoss = null;
   pendingWeaponDrop = null;
   frostBossTriggered = false;
+  raidCompleted = false;
   pharaohDefeated = false;
   bossLootGroup.visible = false;
   showcaseStage.visible = false;
@@ -1325,7 +1343,6 @@ function resetWorldForMode(mode) {
     knight.group.position.set(SNOW_SPAWN.x, getWalkableY(SNOW_SPAWN.x, SNOW_SPAWN.z), SNOW_SPAWN.z);
     knight.yaw = Math.atan2(SHELTER_POS.x - SNOW_SPAWN.x, SHELTER_POS.z - SNOW_SPAWN.z);
 
-    // Snow hostile mobs stay hidden early so new players explore peacefully until geared at the village!
     mobs.forEach((m) => {
       m.hp = m.maxHp; m.spawned = false; m.spawnTimer = 0; m.knockVel.set(0, 0, 0);
       m.group.position.set(m.homeX, getWalkableY(m.homeX, m.homeZ), m.homeZ);
@@ -1334,6 +1351,7 @@ function resetWorldForMode(mode) {
     setStoryStage(1);
     ui.showDialogue('YOU AWAKE UNARMED IN THE FROSTLANDS. ENTER THE HALF-BROKEN SHELTER AHEAD.', 5.0);
   } else {
+    storyStage = 8;
     coins = 250; armorTier = 2; horseAvailable = true; horse.root.visible = true;
     world.shelterLoot.visible = false;
     unlockedWeapons = ['legend_sword', 'frostcleaver', 'khopesh', 'crossbow', 'sword'];
@@ -1365,7 +1383,7 @@ const menu = createGameMenu({
 });
 
 // =========================================================
-// 8. COMBAT, DEFEAT RESET & INTERACTIONS
+// 8. COMBAT, DEFEAT RESET & SYNCHRONOUS INTERACTIONS
 // =========================================================
 function getAllHostiles() {
   const list = mobs.filter((m) => m.group.visible && m.hp > 0);
@@ -1482,7 +1500,9 @@ function damageEnemy(enemy, amount, fromPos, isHeavy = false, applyChill = false
           if (jungleKills >= 3) {
             setStoryStage(6);
             ui.showDialogue('YOU HAVE SURVIVED THE DEEPWOOD. HEAD EAST TO THE SUNKEN SAND TEMPLE.', 6.0);
-          } else setStoryStage(5);
+          } else {
+            setStoryStage(5);
+          }
         }
       } else if (enemy.role === 'swamp') {
         swampKills++;
@@ -1497,9 +1517,10 @@ function damageEnemy(enemy, amount, fromPos, isHeavy = false, applyChill = false
 }
 
 function checkRaidComplete() {
-  if (gameMode !== 'story' || storyStage !== 4) return;
+  if (gameMode !== 'story' || storyStage !== 4 || raidCompleted) return;
   const raidAlive = mobs.some((m) => m.role === 'raid' && m.hp > 0);
   if (!raidAlive && wardenBoss.hp <= 0) {
+    raidCompleted = true;
     activeBoss = null; ui.setBossBar(null);
     scene.background.setHex(0x05090e); scene.fog.color.setHex(0x060b12);
 
@@ -1507,20 +1528,23 @@ function checkRaidComplete() {
     [[-8, -32, 'OUR HERO!'], [8, -34, 'HUZZAH!'], [-8, -45, 'ASHENBROOK LIVES!'], [8, -45, 'THANK YOU!']].forEach(([vx, vz, txt], i) => {
       setTimeout(() => ui.spawnFloatText({ x: vx, y: 1.6, z: vz }, txt, '#ffe07d', true), i * 280);
     });
-    ui.showDialogue('THE VILLAGERS CHEER FOR YOU! THEY GIFT YOU LEGENDARY ARMOR, THE SUNFORGED BLADE & ASHEN CROSSBOW!', 5.0);
 
-    armorTier = 2; unlockWeapon('legend_sword', true); unlockWeapon('crossbow', false);
-    healPlayer(maxHP, true); applyEquipmentVisuals();
+    armorTier = 2;
+    unlockWeapon('legend_sword', true);
+    unlockWeapon('crossbow', false);
+    healPlayer(maxHP, true);
+    applyEquipmentVisuals();
 
-    setTimeout(() => {
-      showUnlockShowcase('legend_armor', 'LEGENDARY ASHEN ARMOR', 'Blessed golden-rune plate with animated halo & high defense', () => {
-        showUnlockShowcase('legend_sword', 'SUNFORGED BLADE', 'Swift village-blessed legendary sword', () => {
-          showUnlockShowcase('crossbow', 'ASHEN CROSSBOW', 'Replaces your Hunter Bow — hold [SPACE / RMB] to charge piercing bolts', () => {
-            setStoryStage(5);
-          });
-        });
-      });
-    }, 1100);
+    // Advance story stage immediately so objective never depends on showcase callbacks
+    if (jungleKills >= 3) setStoryStage(6);
+    else setStoryStage(5);
+
+    ui.showDialogue('THE VILLAGERS CHEER FOR YOU! GIFTED: LEGENDARY ARMOR, SUNFORGED BLADE & ASHEN CROSSBOW!', 6.0);
+    showUnlockShowcase(
+      'legend_armor',
+      'CHAMPION REWARD UNLOCKED',
+      'Legendary Ashen Armor, Sunforged Blade & Ashen Crossbow equipped. Head south into Deepwood Jungle!'
+    );
   }
 }
 
@@ -1529,12 +1553,19 @@ function handleBossDefeated(boss) {
     activeBoss = null; ui.setBossBar(null);
     healPlayer(maxHP, true); coins += 95;
     ui.spawnFloatText(boss.group.position, '+95 COINS', '#ffd466', true);
-    bossLootGroup.position.set(boss.group.position.x, getWalkableY(boss.group.position.x, boss.group.position.z), boss.group.position.z);
-    bossLootGroup.visible = true; pendingWeaponDrop = 'frostcleaver';
+
+    // Place Frostcleaver safely on walkable clear ground at the sanctum center if boss died near a pillar
+    const dropPos = boss.group.position.distanceTo(SNOW_MONUMENT_POS) < 6.5 ? boss.group.position : SNOW_MONUMENT_POS;
+    bossLootGroup.position.set(dropPos.x, getWalkableY(dropPos.x, dropPos.z), dropPos.z);
+    bossLootGroup.visible = true;
+    pendingWeaponDrop = 'frostcleaver';
+
     setStoryStage(2.5);
     ui.showDialogue('FROSTBOUND SOVEREIGN FALLS! WALK OVER THE FROSTCLEAVER AND PRESS [T] TO CLAIM IT.', 5.5);
   } else if (boss.id === 'warden') {
-    ui.setBossBar(null); flashMsg('THE WARDEN FALLS! CLEAR ANY REMAINING TROOPS.'); checkRaidComplete();
+    ui.setBossBar(null);
+    flashMsg('THE WARDEN FALLS! CLEAR ANY REMAINING TROOPS.');
+    checkRaidComplete();
   } else if (boss.id === 'pharaoh') {
     pharaohDefeated = true; activeBoss = null; ui.setBossBar(null); clearCombatEntities();
     appState = 'celebrate'; celebrateTimer = 3.4; confettiTick = 0;
@@ -1621,13 +1652,13 @@ function getCurrentInteractContext() {
     const inFrontOfWalls = p.z > SHELTER_POS.z - 2.25 && p.x > SHELTER_POS.x - 2.65;
     if (dist < 3.4 && inFrontOfWalls) return { type: 'shelter', label: 'LOOT SHELTER (HUNTER BOW & 45 COINS)' };
   }
-  if (pendingWeaponDrop && bossLootGroup.visible && p.distanceTo(bossLootGroup.position) < 4.2) {
+  if (pendingWeaponDrop && bossLootGroup.visible && p.distanceTo(bossLootGroup.position) < 4.5) {
     return { type: 'weapon_drop', label: `PICK UP ${WEAPON_DEFS[pendingWeaponDrop].name}` };
   }
   if (!isInTempleArena(p.x, p.z)) {
     if (p.distanceTo(BLACKSMITH_POS) < 5.0) return { type: 'vendor', vendor: 'blacksmith', label: 'TRADE WITH BLACKSMITH' };
-    if (p.distanceTo(HERBALIST_POS) < 5.0) return { type: 'vendor', vendor: 'herbalist', label: 'SPEAK WITH HERBALIST (ELIXIRS & BOUNTY)' };
-    if (p.distanceTo(TAVERN_KEEPER_POS) < 5.0) return { type: 'vendor', vendor: 'tavern', label: 'VISIT TAVERN KEEPER (FEAST & BOUNTIES)' };
+    if (p.distanceTo(HERBALIST_POS) < 5.0) return { type: 'vendor', vendor: 'herbalist', label: isPostGameUnlocked() ? 'SPEAK WITH HERBALIST (ELIXIRS & BOUNTY)' : 'HERBALIST (UNLOCKS AFTER STORY)' };
+    if (p.distanceTo(TAVERN_KEEPER_POS) < 5.0) return { type: 'vendor', vendor: 'tavern', label: isPostGameUnlocked() ? 'VISIT TAVERN KEEPER (FEAST & BOUNTIES)' : 'TAVERN KEEPER (UNLOCKS AFTER STORY)' };
   }
   if (p.distanceTo(DESERT_ENTRANCE_POS) < 5.5 && !isInTempleArena(p.x, p.z)) {
     if (gameMode === 'open' || storyStage >= 6) return { type: 'temple_enter', label: 'ENTER SUNKEN SAND TEMPLE' };
@@ -1650,28 +1681,30 @@ function handleInteract() {
   const p = getActivePos();
 
   if (ctx.type === 'shelter') {
-    if (ctx.type === 'shelter') {
-      world.shelterLoot.visible = false;
-      unlockWeapon('bow', true);
-      coins += 45;
-      setStoryStage(2);
-      spawnParticles(p, 0xffe066, 20, { spread: 7, upRand: 5 });
-      showUnlockShowcase('bow', 'HUNTER BOW & 45 COINS', 'Hold [SPACE / RIGHT CLICK] to lock onto foes & draw your bow', () => {
-        ui.showTutorialHint(
-          'HOW TO USE YOUR BOW',
-          'Hold <kbd>SPACE</kbd> or <kbd>RIGHT CLICK</kbd> to lock onto an enemy and draw the bowstring, then release to fire!',
-          10.5
-        );
-      });
-    }
+    world.shelterLoot.visible = false;
+    unlockWeapon('bow', true);
+    coins += 45;
+    setStoryStage(2);
+    spawnParticles(p, 0xffe066, 20, { spread: 7, upRand: 5 });
+    showUnlockShowcase('bow', 'HUNTER BOW & 45 COINS', 'Hold [SPACE / RIGHT CLICK] to lock onto foes & draw your bow', () => {
+      ui.showTutorialHint(
+        'HOW TO USE YOUR BOW',
+        'Hold <kbd>SPACE</kbd> or <kbd>RIGHT CLICK</kbd> to lock onto an enemy and draw the bowstring, then release to fire!',
+        10.5
+      );
+    });
   } else if (ctx.type === 'weapon_drop') {
-    const id = pendingWeaponDrop; pendingWeaponDrop = null; bossLootGroup.visible = false;
-    unlockWeapon(id, true); spawnExpandingRing(p, 0x88eeff, 4.2, 0.55);
+    const id = pendingWeaponDrop;
+    pendingWeaponDrop = null;
+    bossLootGroup.visible = false;
+    unlockWeapon(id, true);
+    setStoryStage(3);
+    spawnExpandingRing(p, 0x88eeff, 4.2, 0.55);
     showUnlockShowcase(id, WEAPON_DEFS[id].name, WEAPON_DEFS[id].desc, () => {
-      setStoryStage(3);
       ui.showDialogue('FROSTCLEAVER CLAIMED! PRESS [E] FOR THE SLOW-MO WEAPON WHEEL. HEAD EAST THROUGH THE VILLAGE SUB-GATE.', 6.0);
     });
   } else if (ctx.type === 'vendor') {
+    if (gameMode === 'story' && storyStage === 3 && ctx.vendor === 'blacksmith') setStoryStage(3.5);
     currentVendor = ctx.vendor;
     const data = getVendorShopData(currentVendor);
     ui.openShop(coins, data.items, data.title);
@@ -1680,8 +1713,12 @@ function handleInteract() {
     knight.group.position.set(TEMPLE_ARENA_CENTER.x, 0, TEMPLE_ARENA_CENTER.z + 13);
     knight.yaw = Math.PI; clearCombatEntities();
     scene.background.setHex(0x1a120a); scene.fog.color.setHex(0x1a120a); moonLight.color.setHex(0xffd28a);
-    if (!pharaohDefeated) { if (gameMode === 'story') setStoryStage(7); startPharaohRiseCutscene(); }
-    else ui.showDialogue('THE INNER SUN SANCTUM LIES SILENT. THE PHARAOH IS ALREADY VANQUISHED. WALK SOUTH TO LEAVE.', 5.0);
+    if (!pharaohDefeated) {
+      if (gameMode === 'story') setStoryStage(7);
+      startPharaohRiseCutscene();
+    } else {
+      ui.showDialogue('THE INNER SUN SANCTUM LIES SILENT. THE PHARAOH IS ALREADY VANQUISHED. WALK SOUTH TO LEAVE.', 5.0);
+    }
   } else if (ctx.type === 'temple_exit') {
     knight.group.position.set(DESERT_ENTRANCE_POS.x - 4, getWalkableY(DESERT_ENTRANCE_POS.x - 4, DESERT_ENTRANCE_POS.z), DESERT_ENTRANCE_POS.z);
     scene.background.setHex(0x05090e); scene.fog.color.setHex(0x060b12); moonLight.color.setHex(0xcce4ff);
@@ -1694,11 +1731,11 @@ function handleInteract() {
     const allDone = relicsCollected >= world.relics.length;
     if (allDone) { maxHP += 50; healPlayer(maxHP, true); }
     else healPlayer(40, true);
+    updateRelicObjective();
     showUnlockShowcase(
       'relic',
       allDone ? 'CHAMPION OF THE VALLEY' : r.name.toUpperCase(),
-      allDone ? 'All 5 Ashen Relics attuned! Your Vitality is blessed (+50 Max HP).' : `Ashen Relic attuned (${relicsCollected}/${world.relics.length}) · +50 Coins`,
-      () => updateRelicObjective()
+      allDone ? 'All 5 Ashen Relics attuned! Your Vitality is blessed (+50 Max HP).' : `Ashen Relic attuned (${relicsCollected}/${world.relics.length}) · +50 Coins`
     );
   }
   refreshStatus();
@@ -1738,14 +1775,15 @@ function spawnOrb(origin, target, colorHex, owner, speed = 8.4, dmg = 16) {
 // =========================================================
 // 9. INPUT HANDLERS
 // =========================================================
+window.addEventListener('blur', () => {
+  Object.keys(keys).forEach((k) => { keys[k] = false; });
+  isChargingRanged = false;
+  bowCharge = 0;
+  lockedTarget = null;
+});
+
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
-  if (appState === 'loading') {
-    if (loadingTimer > 1.2 && (e.code === 'Space' || e.code === 'Enter' || e.code === 'Escape')) {
-      e.preventDefault(); finishLoadingToMenu();
-    }
-    return;
-  }
   if (e.code === 'Escape') {
     if (ui.isShowcaseOpen()) { ui.closeShowcase(); return; }
     if (ui.isShopOpen()) { ui.closeShop(); return; }
@@ -2040,69 +2078,6 @@ function animate() {
     knight.legOrb2.position.set(Math.cos(t * 2.8 + Math.PI) * 0.78, 1.55 + Math.cos(t * 4.2) * 0.15, Math.sin(t * 2.8 + Math.PI) * 0.45);
   }
 
-  // 0) 5.5-SECOND LIVE 3D BIOME & BOSS LOADING SHOWCASE BEFORE MENU
-  if (appState === 'loading') {
-    loadingTimer += rawDt;
-    const pct = loadingTimer / LOADING_DURATION;
-
-    if (pct < 0.34) {
-      frostBoss.group.visible = true; wardenBoss.group.visible = false;
-      frostBoss.group.position.set(SNOW_MONUMENT_POS.x, 0.2, SNOW_MONUMENT_POS.z);
-      frostBoss.group.rotation.y = realT * 0.65;
-      if (frostBoss.coreMesh) frostBoss.coreMesh.rotation.y = realT * 3.0;
-      const a = realT * 0.45;
-      camera.position.set(SNOW_MONUMENT_POS.x + Math.sin(a) * 14, 7.2, SNOW_MONUMENT_POS.z + Math.cos(a) * 14);
-      camera.lookAt(SNOW_MONUMENT_POS.x, 2.4, SNOW_MONUMENT_POS.z);
-      moonLight.position.set(SNOW_MONUMENT_POS.x + 14, 28, SNOW_MONUMENT_POS.z + 12);
-      moonLight.target.position.copy(SNOW_MONUMENT_POS);
-      world.updateWorld(rawDt, realT, SNOW_MONUMENT_POS, windX, windZ, false);
-      ui.updateLoadingScreen({
-        kicker: 'BIOME I · SHIVERPEAK HIGHLANDS',
-        title: 'THE FROSTBOUND SOVEREIGN',
-        desc: 'Ancient glacial colossus standing vigil over the frozen monoliths.',
-        pct, canSkip: loadingTimer > 1.2,
-      });
-    } else if (pct < 0.68) {
-      frostBoss.group.visible = false; wardenBoss.group.visible = false;
-      const a = realT * 0.42;
-      camera.position.set(JUNGLE_POND_POS.x + Math.sin(a) * 15, 8.2, JUNGLE_POND_POS.z + Math.cos(a) * 15);
-      camera.lookAt(JUNGLE_POND_POS.x, 2.2, JUNGLE_POND_POS.z - 2);
-      moonLight.position.set(JUNGLE_POND_POS.x + 14, 28, JUNGLE_POND_POS.z + 12);
-      moonLight.target.position.copy(JUNGLE_POND_POS);
-      world.updateWorld(rawDt, realT, JUNGLE_POND_POS, windX, windZ, false);
-      ui.updateLoadingScreen({
-        kicker: 'BIOME II · DEEPWOOD CANOPY',
-        title: 'THE EMERALD CENOTE',
-        desc: 'Vine-draped ruins, prowling panthers, and luminous jungle cascades.',
-        pct, canSkip: true,
-      });
-    } else {
-      frostBoss.group.visible = false; wardenBoss.group.visible = true;
-      wardenBoss.group.position.set(CALDERA_POS.x, 2.4 + Math.sin(realT * 3.0) * 0.4, CALDERA_POS.z + 4);
-      wardenBoss.group.rotation.y = realT * 0.7;
-      if (wardenBoss.wingL) {
-        const flap = Math.sin(realT * 8.5) * 0.45;
-        wardenBoss.wingL.rotation.y = flap; wardenBoss.wingR.rotation.y = -flap;
-      }
-      const a = realT * 0.45;
-      camera.position.set(CALDERA_POS.x + Math.sin(a) * 16, 8.8, CALDERA_POS.z + 4 + Math.cos(a) * 16);
-      camera.lookAt(CALDERA_POS.x, 3.4, CALDERA_POS.z + 2);
-      moonLight.position.set(CALDERA_POS.x + 14, 28, CALDERA_POS.z + 12);
-      moonLight.target.position.copy(CALDERA_POS);
-      world.updateWorld(rawDt, realT, CALDERA_POS, windX, windZ, false);
-      ui.updateLoadingScreen({
-        kicker: 'BIOME III · ASHEN CALDERA',
-        title: 'THE ASHEN WARDEN',
-        desc: 'Winged herald of cinder poised above the obsidian magma geyser.',
-        pct, canSkip: true,
-      });
-    }
-
-    if (loadingTimer >= LOADING_DURATION) finishLoadingToMenu();
-    composer.render();
-    return;
-  }
-
   // 1) MAIN MENU WATERFALL ORBIT
   if (appState === 'menu') {
     objArrowGroup.visible = false;
@@ -2385,7 +2360,7 @@ function animate() {
 
   if (bossLootGroup.visible) { lootAxe.rotation.y = t * 2.6; lootAxe.position.y = 0.95 + Math.sin(t * 3.5) * 0.2; }
 
-  // Biome Atmosphere Edge Effect (Zero-Lag Visual Immersion)
+  // Biome Atmosphere Edge Effect
   if (!isInTempleArena(playerPos.x, playerPos.z)) {
     const bw = getBiomeWeights(playerPos.x, playerPos.z);
     if (bw.caldera > 0.38) ui.setBiomeAtmosphere('caldera');
@@ -2398,9 +2373,11 @@ function animate() {
     ui.setBiomeAtmosphere('desert');
   }
 
-  // --- STORY TRIGGERS & SPIRIT TRAIL ---
+  // --- STORY LOCATION TRIGGERS & SPIRIT TRAIL ---
   if (gameMode === 'story') {
-    if (storyStage === 2 && !frostBossTriggered && playerPos.distanceTo(SNOW_MONUMENT_POS) < 11.5) startFrostBossCutscene();
+    if (storyStage === 2 && !frostBossTriggered && playerPos.distanceTo(SNOW_MONUMENT_POS) < 11.5) {
+      startFrostBossCutscene();
+    }
     if (storyStage === 3 && (playerPos.distanceTo(WEST_GATE_POS) < 7.5 || playerPos.distanceTo(VILLAGE_CENTER) < 18)) {
       setStoryStage(3.5);
       ui.showDialogue('WELCOME TO ASHENBROOK! SPEAK WITH THE BLACKSMITH [T] TO FORGE YOUR STEEL ARMOR & BROADSWORD.', 5.5);
@@ -2418,7 +2395,7 @@ function animate() {
     }
   }
 
-  // --- SMOOTH 3D OBJECTIVE DIRECTION ARROW (HIDES DURING BOSS FIGHTS!) ---
+  // --- SMOOTH 3D OBJECTIVE DIRECTION ARROW (HIDES DURING BOSS FIGHTS) ---
   const inBossFight = Boolean(activeBoss && activeBoss.hp > 0 && activeBoss.group.visible);
   let arrowTarget = null;
   if (!inBossFight && !isInTempleArena(playerPos.x, playerPos.z)) {
