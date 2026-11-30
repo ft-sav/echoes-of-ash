@@ -1650,17 +1650,20 @@ function handleInteract() {
   const p = getActivePos();
 
   if (ctx.type === 'shelter') {
-    world.shelterLoot.visible = false;
-    unlockWeapon('bow', true); coins += 45;
-    spawnParticles(p, 0xffe066, 20, { spread: 7, upRand: 5 });
-    showUnlockShowcase('bow', 'HUNTER BOW & 45 COINS', 'Hold [SPACE / RIGHT CLICK] to lock onto foes & draw your bow', () => {
+    if (ctx.type === 'shelter') {
+      world.shelterLoot.visible = false;
+      unlockWeapon('bow', true);
+      coins += 45;
       setStoryStage(2);
-      ui.showTutorialHint(
-        'HOW TO USE YOUR BOW',
-        'Hold <kbd>SPACE</kbd> or <kbd>RIGHT CLICK</kbd> to lock onto an enemy and draw the bowstring, then release to fire!',
-        10.5
-      );
-    });
+      spawnParticles(p, 0xffe066, 20, { spread: 7, upRand: 5 });
+      showUnlockShowcase('bow', 'HUNTER BOW & 45 COINS', 'Hold [SPACE / RIGHT CLICK] to lock onto foes & draw your bow', () => {
+        ui.showTutorialHint(
+          'HOW TO USE YOUR BOW',
+          'Hold <kbd>SPACE</kbd> or <kbd>RIGHT CLICK</kbd> to lock onto an enemy and draw the bowstring, then release to fire!',
+          10.5
+        );
+      });
+    }
   } else if (ctx.type === 'weapon_drop') {
     const id = pendingWeaponDrop; pendingWeaponDrop = null; bossLootGroup.visible = false;
     unlockWeapon(id, true); spawnExpandingRing(p, 0x88eeff, 4.2, 0.55);
