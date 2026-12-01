@@ -10,6 +10,7 @@ import {
   createAsciiRockTexture,
   getWalkableY,
   isInWater,
+  isInDeepSnow,
   isInTempleArena,
   getBiomeWeights,
   getAreaInfo,
@@ -25,6 +26,7 @@ import {
   BLACKSMITH_POS,
   HERBALIST_POS,
   TAVERN_KEEPER_POS,
+  CALDERA_POS,
   JUNGLE_RUINS_POS,
   DESERT_ENTRANCE_POS,
   TEMPLE_ARENA_CENTER,
@@ -225,7 +227,7 @@ function spawnAfterimage(pos, yaw) {
   a.active = true; a.life = a.maxLife = 0.28; a.g.position.copy(pos); a.g.rotation.y = yaw; a.mat.opacity = 0.5; a.g.visible = true;
 }
 
-const hazardPool = Array.from({ length: 12 }, () => {
+const hazardPool = Array.from({ length: 16 }, () => {
   const g = new THREE.Group();
   const ring = new THREE.Mesh(new THREE.RingGeometry(1.1, 1.65, 22), new THREE.MeshBasicMaterial({ color: 0x66ddff, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
   ring.rotation.x = -Math.PI / 2; ring.position.y = 0.14;
@@ -619,7 +621,7 @@ const WEAPON_DEFS = {
 };
 
 // =========================================================
-// 5. ALL-BIOME MOBS & 3 UNIQUE BOSSES
+// 5. ALL-BIOME MOBS & 4 UNIQUE BOSSES (INCLUDING VOLCANIC FINAL BOSS)
 // =========================================================
 const MOB_PRESETS = {
   raider:       { name: 'Ashen Raider',    combat: 'melee',  hp: 68,  speed: 4.3, dmg: 15, bodyHex: 0x3b2c35, headHex: 0xe0d8cc, accentHex: 0xff6633, scale: 0.98, heavy: false, coins: 15 },
@@ -776,14 +778,85 @@ function createPharaohBoss(x, z) {
   return {
     id: 'pharaoh', group, weaponArm, vortex, sunDisc, flashMats: [gold, lapis],
     name: 'SUN-FORGED PHARAOH', accentHex: 0xffaa22, heavy: true, isBoss: true,
-    hp: 440, maxHp: 440, speed: 3.9, dmg: 24, homeX: x, homeZ: z,
+    hp: 400, maxHp: 400, speed: 3.9, dmg: 24, homeX: x, homeZ: z,
     hitFlash: 0, stagger: 0, chillTimer: 0, knockVel: new THREE.Vector3(),
     aiState: 'attack', stateTimer: 6.0, attackTimer: 1.2, attackStep: 0, phaseHint: 'DODGE SOLAR ASSAULTS!',
   };
 }
+
+// FINAL BOSS: IGNIS REX, THE CINDER SOVEREIGN (Volcanic Crucible)
+function createVolcanicBoss(x, z) {
+  const group = new THREE.Group();
+  const obsidian = new THREE.MeshStandardMaterial({ color: 0x1d161b, roughness: 0.42, metalness: 0.72, flatShading: true });
+  const scorchedIron = new THREE.MeshStandardMaterial({ color: 0x3b2220, roughness: 0.55, metalness: 0.65 });
+  const magma = new THREE.MeshBasicMaterial({ color: 0xff5511 });
+  const whiteHot = new THREE.MeshBasicMaterial({ color: 0xffcf55 });
+
+  // Towering obsidian greaves & molten furnace torso
+  const legL = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.85, 0.95), obsidian); legL.position.set(-0.92, 0.92, 0); legL.castShadow = true;
+  const legR = legL.clone(); legR.position.x = 0.92;
+  const pelvis = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.65, 1.25), scorchedIron); pelvis.position.y = 1.9;
+  const furnaceCore = new THREE.Mesh(new THREE.OctahedronGeometry(1.15, 0), magma); furnaceCore.position.set(0, 3.15, 0);
+  const ribCage = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.15, 1.8, 7), obsidian); ribCage.position.y = 3.15; ribCage.castShadow = true;
+  const chestVent = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.85, 1.48), whiteHot); chestVent.position.set(0, 3.15, 0.25);
+
+  const shL = new THREE.Mesh(new THREE.DodecahedronGeometry(1.05, 0), obsidian); shL.position.set(-2.05, 3.95, 0);
+  const shR = shL.clone(); shR.position.x = 2.05;
+  const shSpikeL = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.6, 5), magma); shSpikeL.position.set(-2.35, 4.95, 0); shSpikeL.rotation.z = 0.35;
+  const shSpikeR = shSpikeL.clone(); shSpikeR.position.x = 2.35; shSpikeR.rotation.z = -0.35;
+
+  const head = new THREE.Mesh(new THREE.OctahedronGeometry(0.76, 0), obsidian); head.position.set(0, 4.55, 0.2);
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.22), whiteHot); visor.position.set(0, 4.58, 0.82);
+
+  // Floating Volcanic Crown
+  const crown = new THREE.Group(); crown.position.set(0, 5.45, 0.15);
+  const crownRing = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.08, 6, 18), magma); crownRing.rotation.x = Math.PI / 2;
+  crown.add(crownRing);
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.72, 4), whiteHot);
+    sp.position.set(Math.cos(a) * 0.95, 0.32, Math.sin(a) * 0.95);
+    crown.add(sp);
+  }
+
+  // Right Arm: Colossal Molten Greathammer
+  const weaponArm = new THREE.Group(); weaponArm.position.set(2.2, 3.35, 0.3);
+  const haft = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 4.4, 6), obsidian); haft.position.set(0, -0.45, 1.0); haft.rotation.x = Math.PI * 0.45;
+  const maulHead = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.1, 1.1), scorchedIron); maulHead.position.set(0, -0.15, 2.85);
+  const maulGlow = new THREE.Mesh(new THREE.BoxGeometry(1.68, 0.42, 0.42), whiteHot); maulGlow.position.set(0, -0.15, 2.85);
+  weaponArm.add(haft, maulHead, maulGlow);
+
+  // Left Arm: Floating Molten Solar Cannon / Obsidian Greatshield
+  const leftArm = new THREE.Group(); leftArm.position.set(-2.2, 3.35, 0.35);
+  const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.75, 0.25, 6), obsidian); shield.rotation.x = Math.PI / 2; shield.position.set(0, -0.2, 1.05);
+  const cannonCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), whiteHot); cannonCore.position.set(0, -0.2, 1.25);
+  leftArm.add(shield, cannonCore);
+
+  // Visible Searing Molten Aura Ring (Warns player to stay back during active attack phase)
+  const auraMat = new THREE.MeshBasicMaterial({ color: 0xff4c18, side: THREE.DoubleSide, transparent: true, opacity: 0.62, depthWrite: false });
+  const auraRing = new THREE.Mesh(new THREE.RingGeometry(4.4, 5.15, 36), auraMat);
+  auraRing.rotation.x = -Math.PI / 2; auraRing.position.y = 0.22;
+
+  group.add(legL, legR, pelvis, furnaceCore, ribCage, chestVent, shL, shR, shSpikeL, shSpikeR, head, visor, crown, weaponArm, leftArm, auraRing);
+  group.position.set(x, getWalkableY(x, z), z);
+  group.visible = false;
+  scene.add(group);
+
+  return {
+    id: 'volcanic', group, weaponArm, leftArm, crown, furnaceCore, auraRing, auraMat,
+    flashMats: [obsidian, scorchedIron],
+    name: 'IGNIS REX, CINDER SOVEREIGN', accentHex: 0xff5511, heavy: true, isBoss: true,
+    hp: 560, maxHp: 560, speed: 2.8, dmg: 30, homeX: x, homeZ: z,
+    hitFlash: 0, stagger: 0, chillTimer: 0, knockVel: new THREE.Vector3(),
+    aiState: 'attack', stateTimer: 6.8, attackTimer: 1.4, attackStep: 0, auraCooldown: 0,
+    phaseHint: 'SEARING FURY — STRIKE FROM RANGE WITH CROSSBOW!',
+  };
+}
 // =========================================================
-// 6. INSTANTIATE ACTORS, ALL-BIOME MOBS & PROJECTILE POOLS
+// 6. INSTANTIATE ACTORS, ALL-BIOME MOBS, QUEST PROPS & POOLS
 // =========================================================
+objArrowGroup.scale.setScalar(1.25);
+
 const knight = createKnight();
 scene.add(knight.group);
 const horse = createWarhorse(-5.0, 9.5);
@@ -792,6 +865,7 @@ scene.add(horse.root);
 const frostBoss = createFrostGolemBoss(SNOW_MONUMENT_POS.x, SNOW_MONUMENT_POS.z);
 const wardenBoss = createWardenBoss(GATE_POS.x, GATE_POS.z - 2);
 const pharaohBoss = createPharaohBoss(TEMPLE_ARENA_CENTER.x, TEMPLE_ARENA_CENTER.z - 6);
+const volcanicBoss = createVolcanicBoss(CALDERA_POS.x, CALDERA_POS.z - 6);
 
 const mobs = [
   // Warden's Army (marching from Citadel Gate during Village Raid)
@@ -813,11 +887,11 @@ const mobs = [
   createMob(-48, 44, 'bog_lurker', 'swamp'),
   createMob(-62, 56, 'fen_spitter', 'swamp'),
   createMob(-54, 68, 'bog_lurker', 'swamp'),
-  // Ashen Caldera (NE Volcanic Biome) Mobs
-  createMob(52, -48, 'cinder_wraith', 'caldera'),
-  createMob(72, -46, 'magma_brute', 'caldera'),
-  createMob(54, -66, 'cinder_wraith', 'caldera'),
-  createMob(74, -64, 'magma_brute', 'caldera'),
+  // Ashen Caldera Outer Rim Mobs (positioned clear of the Final Boss Crucible)
+  createMob(42, -46, 'cinder_wraith', 'caldera'),
+  createMob(84, -44, 'magma_brute', 'caldera'),
+  createMob(44, -72, 'cinder_wraith', 'caldera'),
+  createMob(84, -70, 'magma_brute', 'caldera'),
   // Sunscorch Desert Exterior Mobs
   createMob(52, 18, 'tombguard', 'desert'),
   createMob(56, 4, 'tombguard', 'desert'),
@@ -838,9 +912,93 @@ bossLootGroup.visible = false;
 scene.add(bossLootGroup);
 let pendingWeaponDrop = null;
 
+// --- POST-RELIC QUEST 1 PROPS: 6 ORBITING ARCANE TARGETS (MARKSMAN'S TRIAL) ---
+const trialTargets = Array.from({ length: 6 }, (_, i) => {
+  const g = new THREE.Group();
+  const crystal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.68, 0),
+    new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x66ffee : 0xffd266 })
+  );
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.05, 0.06, 6, 18),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 })
+  );
+  g.add(crystal, ring);
+  g.visible = false;
+  scene.add(g);
+  return {
+    group: g, crystal, ring, isTrialTarget: true,
+    angle: (i / 6) * Math.PI * 2,
+    radius: 5.8 + (i % 2) * 2.5,
+    baseY: 2.3 + (i % 3) * 0.65,
+    speed: (i % 2 === 0 ? 0.55 : -0.48),
+    hp: 1,
+  };
+});
+
+// --- POST-RELIC QUEST 2 PROPS: VALLEY GRAND PRIX CHECKPOINT GATE ---
+const RACE_GATES = [
+  { name: 'Silverstream Start', pos: new THREE.Vector3(-29, 0, 6) },
+  { name: 'Meadow Crossroads',  pos: new THREE.Vector3(0, 0, 12) },
+  { name: 'Emerald Cenote',     pos: new THREE.Vector3(24, 0, 34) },
+  { name: 'Scorched Oasis',     pos: new THREE.Vector3(46, 0, 26) },
+  { name: 'Ashenbrook Plaza',   pos: new THREE.Vector3(0, 0, -40) },
+  { name: 'Moonfall Finish',    pos: new THREE.Vector3(-13, 0, -10) },
+];
+const raceGateGroup = new THREE.Group();
+const raceGateRing = new THREE.Mesh(
+  new THREE.TorusGeometry(2.7, 0.16, 8, 24),
+  new THREE.MeshBasicMaterial({ color: 0x66ffee })
+);
+raceGateRing.position.y = 2.7;
+const raceGateBeam = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.45, 1.2, 18, 10, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xffe07d, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false })
+);
+raceGateBeam.position.y = 9.0;
+raceGateGroup.add(raceGateRing, raceGateBeam);
+raceGateGroup.visible = false;
+scene.add(raceGateGroup);
+
+// --- POST-RELIC QUEST 3 PROPS: 4 ANCIENT WATCHFIRES ---
+const WATCHFIRE_SPOTS = [
+  { name: 'Frostbound Overlook', pos: new THREE.Vector3(-64, 0, -54) },
+  { name: 'Fenlands Boardwalk',  pos: new THREE.Vector3(-64, 0, 58) },
+  { name: 'Scorched Oasis',      pos: new THREE.Vector3(47, 0, 31) },
+  { name: 'Ashen Keep Threshold',pos: new THREE.Vector3(0, 0, -64) },
+];
+const watchfires = WATCHFIRE_SPOTS.map((wf) => {
+  const g = new THREE.Group();
+  const bowl = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.95, 0.65, 1.35, 7),
+    new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.85 })
+  );
+  bowl.position.y = 0.68;
+  const idleRing = new THREE.Mesh(
+    new THREE.RingGeometry(1.15, 1.45, 20),
+    new THREE.MeshBasicMaterial({ color: 0x77eeff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+  );
+  idleRing.rotation.x = -Math.PI / 2; idleRing.position.y = 0.12;
+  const flame = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.75, 0),
+    new THREE.MeshBasicMaterial({ color: 0xffaa22 })
+  );
+  flame.position.y = 1.95; flame.visible = false;
+  const skyBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 0.72, 22, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.34, side: THREE.DoubleSide, depthWrite: false })
+  );
+  skyBeam.position.y = 11.5; skyBeam.visible = false;
+  g.add(bowl, idleRing, flame, skyBeam);
+  g.position.set(wf.pos.x, getWalkableY(wf.pos.x, wf.pos.z), wf.pos.z);
+  g.visible = false;
+  scene.add(g);
+  return { ...wf, group: g, idleRing, flame, skyBeam, lit: false };
+});
+
 // Pooled Projectiles
 const sharedOrbGeo = new THREE.SphereGeometry(0.36, 10, 10);
-const orbPool = Array.from({ length: 18 }, () => {
+const orbPool = Array.from({ length: 24 }, () => {
   const mesh = new THREE.Mesh(sharedOrbGeo, new THREE.MeshBasicMaterial({ color: 0xff5511 }));
   mesh.visible = false; scene.add(mesh);
   return { active: false, mesh, colorHex: 0xff5511, vel: new THREE.Vector3(), owner: null, dmg: 16 };
@@ -868,22 +1026,36 @@ const objectiveBeacon = new THREE.Mesh(
 objectiveBeacon.visible = false; scene.add(objectiveBeacon);
 
 // =========================================================
-// 7. STATE, SYNCHRONOUS STORY PROGRESSION & LOCKED VENDORS
+// 7. STATE, SYNCHRONOUS STORY PROGRESSION & POST-RELIC QUESTS
 // =========================================================
 let appState = 'menu'; // 'menu' | 'playing' | 'cutscene' | 'defeat' | 'celebrate' | 'credits'
 let gameMode = null;
-let storyStage = 0;
+let storyStage = 0; // 1..7.5 -> 8 (Volcanic Final Boss) -> 9 (Post-Game Free Roam)
+let postQuestStage = 0; // 0: Relics | 1: Marksman's Trial | 2: Valley Grand Prix | 3: Watchfires | 4: Mastered
 let runTime = 0;
 let jungleKills = 0;
 let swampKills = 0;
 let calderaKills = 0;
 let relicsCollected = 0;
+let trialHits = 0;
+let raceGateIdx = 0;
+let raceActive = false;
+let raceTimer = 0;
+let watchfiresLit = 0;
+
 let celebrateTimer = 0;
 let confettiTick = 0;
 let defeatTimer = 0;
+
 let frostBossTriggered = false;
+let raidArmed = false;
+const raidArmedPos = new THREE.Vector3();
 let raidCompleted = false;
+let raidRewardTimer = 0;
+let wheelHintShown = false;
 let pharaohDefeated = false;
+let volcanicBossTriggered = false;
+let volcanicDefeated = false;
 
 let maxHP = 100;
 let playerHP = 100;
@@ -899,7 +1071,11 @@ let unlockedWeapons = [];
 let activeWeaponId = null;
 let currentVendor = 'blacksmith';
 let bonusMeleeDmg = 0;
+let bonusRangedDmg = 0;
+let rangedChargeMult = 1.0;
 let speedCharmMult = 1.0;
+let horseBoostMult = 1.0;
+let dashCooldownBase = 0.62;
 
 const shopOwned = { armor: false, sword: false, whetstone: false, elixir: false, charm: false };
 const sideQuests = {
@@ -922,7 +1098,7 @@ const storyObjectivePos = new THREE.Vector3();
 function getActivePos() { return isMounted ? horse.root.position : knight.group.position; }
 function getActiveYaw() { return isMounted ? horse.yaw : knight.yaw; }
 function flashMsg(text) { if (!msgEl) return; msgEl.textContent = text; setTimeout(() => { if (msgEl.textContent === text) msgEl.textContent = ''; }, 1700); }
-function isPostGameUnlocked() { return gameMode === 'open' || storyStage >= 8; }
+function isPostGameUnlocked() { return gameMode === 'open' || storyStage >= 9; }
 
 function applyEquipmentVisuals() {
   knight.steelArmorGroup.visible = armorTier >= 1;
@@ -960,7 +1136,101 @@ function getPreferredMeleeId() {
   return null;
 }
 
-// Multi-Vendor Items & Side Quests (Locked until Full Story is Completed)
+// --- POST-RELIC QUEST CONTROLLERS ---
+function positionRaceGate(idx) {
+  const g = RACE_GATES[idx];
+  raceGateGroup.position.set(g.pos.x, getWalkableY(g.pos.x, g.pos.z), g.pos.z);
+  const next = RACE_GATES[(idx + 1) % RACE_GATES.length];
+  raceGateGroup.rotation.y = Math.atan2(next.pos.x - g.pos.x, next.pos.z - g.pos.z);
+  raceGateGroup.visible = true;
+}
+
+function startMarksmanTrial() {
+  postQuestStage = 1;
+  trialHits = 0;
+  trialTargets.forEach((tg) => { tg.hp = 1; tg.group.visible = true; });
+  updatePostRelicObjective();
+}
+
+function startGrandPrixQuest() {
+  postQuestStage = 2;
+  raceGateIdx = 0;
+  raceActive = false;
+  raceTimer = 70;
+  positionRaceGate(0);
+  updatePostRelicObjective();
+}
+
+function startWatchfiresQuest() {
+  postQuestStage = 3;
+  watchfiresLit = 0;
+  raceGateGroup.visible = false;
+  watchfires.forEach((wf) => {
+    wf.lit = false;
+    wf.group.visible = true;
+    wf.idleRing.visible = true;
+    wf.flame.visible = false;
+    wf.skyBeam.visible = false;
+  });
+  updatePostRelicObjective();
+}
+
+function updatePostRelicObjective() {
+  if (postQuestStage === 1) {
+    ui.setObjective(
+      "SIDE QUEST I · MARKSMAN'S TRIAL",
+      'Ride to Moonfall Waterfall and snipe all 6 orbiting Arcane Crystals with your Crossbow [SPACE / RMB].',
+      `Crystals Shattered: ${trialHits}/6`
+    );
+  } else if (postQuestStage === 2) {
+    const gate = RACE_GATES[raceGateIdx];
+    const sub = raceActive
+      ? `Gate ${raceGateIdx + 1}/${RACE_GATES.length} (${gate.name}) · ${raceTimer.toFixed(1)}s left`
+      : 'Mount your Warhorse [R] & gallop through Gate 1 at Silverstream Bridge to start!';
+    ui.setObjective(
+      'SIDE QUEST II · VALLEY GRAND PRIX',
+      'Gallop through all 6 glowing checkpoint gates across the valley before time runs out!',
+      sub
+    );
+  } else if (postQuestStage === 3) {
+    ui.setObjective(
+      'SIDE QUEST III · ANCIENT WATCHFIRES',
+      'Follow the pointer to 4 dormant Watchfires across the valley and ignite each with [T].',
+      `Watchfires Lit: ${watchfiresLit}/${watchfires.length}`
+    );
+  } else if (postQuestStage === 4) {
+    ui.setObjective(
+      'LEGEND OF THE ASHEN VALLEY',
+      'All Relics, Trials, Grand Prix & Watchfires mastered! Roam freely or claim village bounties.',
+      `Hawk-Eye · Windstride · Ember Dash`
+    );
+  }
+}
+
+function getActivePostRelicTarget(fromPos) {
+  if (postQuestStage === 1) {
+    let best = null, bestD = Infinity;
+    trialTargets.forEach((tg) => {
+      if (tg.hp <= 0 || !tg.group.visible) return;
+      const d = tg.group.position.distanceTo(fromPos);
+      if (d < bestD) { bestD = d; best = tg.group.position; }
+    });
+    return best || WATERFALL_POOL;
+  }
+  if (postQuestStage === 2 && raceGateGroup.visible) return RACE_GATES[raceGateIdx].pos;
+  if (postQuestStage === 3) {
+    let best = null, bestD = Infinity;
+    watchfires.forEach((wf) => {
+      if (wf.lit || !wf.group.visible) return;
+      const d = wf.pos.distanceTo(fromPos);
+      if (d < bestD) { bestD = d; best = wf.pos; }
+    });
+    return best;
+  }
+  return null;
+}
+
+// Multi-Vendor Items & Side Quests (Strictly Locked until Full Story Completion)
 function getVendorShopData(vendor) {
   const unlocked = isPostGameUnlocked();
 
@@ -1062,7 +1332,8 @@ function activateRelicHunt() {
 function updateRelicObjective() {
   const total = world.relics.length;
   if (relicsCollected >= total) {
-    ui.setObjective('CHAMPION OF ASH', 'All 5 Ashen Relics attuned! Visit village merchants or roam freely on your warhorse.', `Max HP Blessed (${maxHP})`);
+    if (postQuestStage === 0) startMarksmanTrial();
+    else updatePostRelicObjective();
   } else {
     ui.setObjective(
       'ASHEN RELIC HUNT',
@@ -1140,43 +1411,48 @@ const ui = createGameUI(world.drawStaticMinimap, {
     spawnParticles(getActivePos(), 0xffe066, 16, { spread: 7, upRand: 4 });
     refreshStatus();
 
-    const triggerRaidNow = gameMode === 'story' && storyStage === 3.5 && shopOwned.armor && shopOwned.sword;
+    const bothBoughtForRaid = gameMode === 'story' && storyStage === 3.5 && shopOwned.armor && shopOwned.sword;
     ui.closeShop();
 
-    if (triggerRaidNow) {
-      startWardenMarchCutscene();
-      return;
+    if (bothBoughtForRaid) {
+      raidArmed = true;
+      raidArmedPos.copy(getActivePos());
+      ui.setObjective('GEARED FOR BATTLE', 'Step into the Ashenbrook village square with your newly forged steel.', 'Steel Armor & Broadsword equipped');
     }
 
     const modelMap = { armor: 'armor', sword: 'sword', whetstone: 'legend_sword', elixir: 'elixir', charm: 'charm' };
     showUnlockShowcase(modelMap[id] || 'sword', item.name.toUpperCase(), item.desc, () => {
-      const next = getVendorShopData(currentVendor);
-      ui.openShop(coins, next.items, next.title);
+      if (bothBoughtForRaid) {
+        ui.showDialogue('YOUR STEEL IS FORGED! STEP OUT INTO THE VILLAGE SQUARE...', 4.5);
+      } else {
+        const next = getVendorShopData(currentVendor);
+        ui.openShop(coins, next.items, next.title);
+      }
     });
   },
   onCloseShop() { refreshStatus(); },
   onCreditsDone() {
     appState = 'playing';
-    storyStage = 8;
+    storyStage = 9;
     horseAvailable = true;
     horse.root.visible = true;
     knight.group.position.set(-1.5, 0, 10.5);
     knight.yaw = 0;
+    camera.position.set(-1.5, 18.5, 28.0);
     horse.root.position.set(-5.5, 0, 9.5);
     horse.yaw = 0.4;
-    unlockWeapon('khopesh', false);
     scene.background.setHex(0x05090e);
     scene.fog.color.setHex(0x060b12);
     moonLight.color.setHex(0xcce4ff);
     spiritTrail.visible = false;
     objectiveBeacon.visible = false;
     activateRelicHunt();
-    ui.showDialogue('YOUR WARHORSE AWAITS! PRESS [R] TO RIDE. VILLAGE VENDORS, BOUNTIES & ALL 5 ASHEN RELICS ARE NOW UNLOCKED!', 7.5);
+    ui.showDialogue('YOUR WARHORSE AWAITS! PRESS [R] TO RIDE. ATTUNE ALL 5 ASHEN RELICS TO UNLOCK SPECIAL VALLEY TRIALS!', 7.5);
     refreshStatus();
   },
 });
 
-// Keep the old 3D showcase overlay permanently hidden; use only the clean black HTML boot screen
+// Plain black HTML boot cover fades cleanly into the main menu
 ui.hideLoadingScreen();
 const bootCover = document.getElementById('boot-cover');
 if (bootCover) {
@@ -1204,8 +1480,9 @@ function clearCombatEntities() {
 
 function setStoryStage(stage) {
   storyStage = stage;
-  spiritTrail.visible = stage >= 1 && stage < 7 && stage !== 4;
-  objectiveBeacon.visible = stage >= 1 && stage < 7 && stage !== 4;
+  const showGuide = stage >= 1 && stage < 8 && stage !== 4 && stage !== 7;
+  spiritTrail.visible = showGuide;
+  objectiveBeacon.visible = showGuide;
 
   if (stage === 1) {
     storyObjectivePos.copy(SHELTER_LOOT_POS);
@@ -1232,9 +1509,12 @@ function setStoryStage(stage) {
     storyObjectivePos.copy(DESERT_ENTRANCE_POS);
     ui.setObjective('THE SUNKEN SAND TEMPLE', 'Head east to the Desert Monument and press [T] at the glowing gate.');
   } else if (stage === 7) {
-    spiritTrail.visible = false;
-    objectiveBeacon.visible = false;
     ui.setObjective('SUN-FORGED PHARAOH', 'Dodge his desert assaults and strike when he tires.');
+  } else if (stage === 7.5) {
+    storyObjectivePos.copy(CALDERA_POS);
+    ui.setObjective('THE ASHEN CALDERA', 'Follow the pointer north-east to the Obsidian Crucible to confront the Cinder Sovereign.', 'Final Boss awaits in the volcanic wastes');
+  } else if (stage === 8) {
+    ui.setObjective('IGNIS REX, CINDER SOVEREIGN', 'Stay outside his scorching aura and fire your Crossbow — rush in with melee blades when he overheats!');
   }
   objectiveBeacon.position.set(storyObjectivePos.x, 8, storyObjectivePos.z);
 }
@@ -1247,13 +1527,14 @@ function startFrostBossCutscene() {
   isChargingRanged = false; bowCharge = 0;
 
   frostBoss.hp = frostBoss.maxHp; frostBoss.aiState = 'attack'; frostBoss.stateTimer = 5.5; frostBoss.attackTimer = 1.3;
-  frostBoss.group.position.set(SNOW_MONUMENT_POS.x, 26, SNOW_MONUMENT_POS.z);
+  frostBoss.group.position.set(SNOW_MONUMENT_POS.x, 26, SNOW_MONUMENT_POS.z + 3.6);
   frostBoss.group.visible = true;
   activeBoss = frostBoss;
   ui.showDialogue('THE SKY SHATTERS ABOVE SHIVERPEAK SANCTUM!', 2.5);
 }
 
 function startWardenMarchCutscene() {
+  raidArmed = false;
   setStoryStage(4);
   appState = 'cutscene';
   cutscene.type = 'warden_march'; cutscene.timer = 0; cutscene.duration = 3.2; cutscene.impacted = false;
@@ -1288,6 +1569,31 @@ function startPharaohRiseCutscene() {
   ui.showDialogue('GOLDEN SANDS SWIRL — THE SUN-FORGED PHARAOH RISES FROM HIS ETERNAL TOMB!', 2.7);
 }
 
+function startVolcanicBossCutscene() {
+  volcanicBossTriggered = true;
+  if (gameMode === 'story') setStoryStage(8);
+  appState = 'cutscene';
+  cutscene.type = 'volcanic_awaken'; cutscene.timer = 0; cutscene.duration = 3.0; cutscene.impacted = false;
+  isChargingRanged = false; bowCharge = 0;
+
+  scene.background.setHex(0x1c0b08);
+  scene.fog.color.setHex(0x1c0b08);
+  moonLight.color.setHex(0xffb580);
+
+  volcanicBoss.hp = volcanicBoss.maxHp;
+  volcanicBoss.aiState = 'attack';
+  volcanicBoss.stateTimer = 6.8;
+  volcanicBoss.attackTimer = 1.4;
+  volcanicBoss.auraCooldown = 0;
+  volcanicBoss.auraRing.visible = true;
+  volcanicBoss.group.position.set(CALDERA_POS.x, -6.5, CALDERA_POS.z - 5.5);
+  volcanicBoss.group.visible = true;
+  activeBoss = volcanicBoss;
+
+  spawnExpandingRing(CALDERA_POS, 0xff5511, 12.0, 1.2);
+  ui.showDialogue('THE CALDERA SPLITS OPEN — IGNIS REX, THE CINDER SOVEREIGN, ASCENDS FROM THE MAGMA!', 3.0);
+}
+
 function resetWorldForMode(mode) {
   gameMode = mode;
   appState = 'playing';
@@ -1297,6 +1603,7 @@ function resetWorldForMode(mode) {
   ui.closeShowcase();
   ui.closeShop();
   ui.closeWeaponWheel(false);
+  ui.setBossWarning(null);
   clearCombatEntities();
 
   maxHP = 100;
@@ -1309,17 +1616,39 @@ function resetWorldForMode(mode) {
   swampKills = 0;
   calderaKills = 0;
   relicsCollected = 0;
+  postQuestStage = 0;
+  trialHits = 0;
+  raceGateIdx = 0;
+  raceActive = false;
+  raceTimer = 0;
+  watchfiresLit = 0;
+
   bonusMeleeDmg = 0;
+  bonusRangedDmg = 0;
+  rangedChargeMult = 1.0;
   speedCharmMult = 1.0;
+  horseBoostMult = 1.0;
+  dashCooldownBase = 0.62;
+  afterimagePool.forEach((a) => a.mat.color.setHex(0x66ffdd));
+
   activeBoss = null;
   pendingWeaponDrop = null;
   frostBossTriggered = false;
+  raidArmed = false;
   raidCompleted = false;
+  raidRewardTimer = 0;
+  wheelHintShown = false;
   pharaohDefeated = false;
+  volcanicBossTriggered = false;
+  volcanicDefeated = false;
+
   bossLootGroup.visible = false;
   showcaseStage.visible = false;
   world.frostBeaconMesh.visible = true;
   world.relics.forEach((r) => { r.collected = false; r.group.visible = false; });
+  trialTargets.forEach((tg) => { tg.hp = 1; tg.group.visible = false; });
+  raceGateGroup.visible = false;
+  watchfires.forEach((wf) => { wf.lit = false; wf.group.visible = false; });
   Object.keys(shopOwned).forEach((k) => { shopOwned[k] = false; });
   Object.values(sideQuests).forEach((q) => { q.accepted = false; q.claimed = false; });
   ui.setBossBar(null);
@@ -1330,7 +1659,7 @@ function resetWorldForMode(mode) {
   if (isMounted) { isMounted = false; scene.add(knight.group); }
   knight.leftLeg.rotation.set(0, 0, 0); knight.rightLeg.rotation.set(0, 0, 0); knight.knockVel.set(0, 0, 0);
 
-  [frostBoss, wardenBoss, pharaohBoss].forEach((b) => {
+  [frostBoss, wardenBoss, pharaohBoss, volcanicBoss].forEach((b) => {
     b.hp = b.maxHp; b.group.visible = false; b.aiState = 'attack'; b.stateTimer = 5.5; b.attackTimer = 1.4;
     b.group.position.set(b.homeX, getWalkableY(b.homeX, b.homeZ), b.homeZ);
   });
@@ -1340,8 +1669,10 @@ function resetWorldForMode(mode) {
     unlockedWeapons = []; activeWeaponId = null;
     world.shelterLoot.visible = true;
 
-    knight.group.position.set(SNOW_SPAWN.x, getWalkableY(SNOW_SPAWN.x, SNOW_SPAWN.z), SNOW_SPAWN.z);
+    const sy = getWalkableY(SNOW_SPAWN.x, SNOW_SPAWN.z);
+    knight.group.position.set(SNOW_SPAWN.x, sy, SNOW_SPAWN.z);
     knight.yaw = Math.atan2(SHELTER_POS.x - SNOW_SPAWN.x, SHELTER_POS.z - SNOW_SPAWN.z);
+    camera.position.set(SNOW_SPAWN.x, sy + 18.5, SNOW_SPAWN.z + 17.5);
 
     mobs.forEach((m) => {
       m.hp = m.maxHp; m.spawned = false; m.spawnTimer = 0; m.knockVel.set(0, 0, 0);
@@ -1351,7 +1682,7 @@ function resetWorldForMode(mode) {
     setStoryStage(1);
     ui.showDialogue('YOU AWAKE UNARMED IN THE FROSTLANDS. ENTER THE HALF-BROKEN SHELTER AHEAD.', 5.0);
   } else {
-    storyStage = 8;
+    storyStage = 9;
     coins = 250; armorTier = 2; horseAvailable = true; horse.root.visible = true;
     world.shelterLoot.visible = false;
     unlockedWeapons = ['legend_sword', 'frostcleaver', 'khopesh', 'crossbow', 'sword'];
@@ -1359,6 +1690,7 @@ function resetWorldForMode(mode) {
     shopOwned.armor = shopOwned.sword = true;
 
     knight.group.position.set(-1.5, 0, 10.5); knight.yaw = 0;
+    camera.position.set(-1.5, 18.5, 28.0);
     horse.root.position.set(-5.5, 0, 9.5); horse.speed = 0;
 
     mobs.forEach((m) => {
@@ -1368,7 +1700,7 @@ function resetWorldForMode(mode) {
     });
     spiritTrail.visible = false; objectiveBeacon.visible = false;
     activateRelicHunt();
-    ui.showDialogue('OPEN WORLD: ALL WEAPONS IN [E] SLOW-MO WHEEL. MOUNT [R], HUNT RELICS & TAKE VILLAGE BOUNTIES!', 6.5);
+    ui.showDialogue('OPEN WORLD: ALL WEAPONS IN [E] WHEEL. MOUNT [R], ATTUNE ALL 5 RELICS FOR SPECIAL TRIALS & FACE IGNIS REX!', 6.5);
   }
 
   applyEquipmentVisuals();
@@ -1391,10 +1723,18 @@ function getAllHostiles() {
   return list;
 }
 
+function getAllShootableTargets() {
+  const list = getAllHostiles();
+  if (postQuestStage === 1) {
+    trialTargets.forEach((tg) => { if (tg.group.visible && tg.hp > 0) list.push(tg); });
+  }
+  return list;
+}
+
 function findNearestHostile(maxRange = 30) {
   const p = getActivePos();
   let best = null, bestD = maxRange;
-  getAllHostiles().forEach((h) => {
+  getAllShootableTargets().forEach((h) => {
     const d = h.group.position.distanceTo(p);
     if (d < bestD) { bestD = d; best = h; }
   });
@@ -1415,7 +1755,7 @@ function triggerPlayerDefeat() {
   appState = 'defeat'; defeatTimer = 2.3;
   isChargingRanged = false; bowCharge = 0;
   ui.closeWeaponWheel(false);
-  clearCombatEntities(); ui.setBossBar(null);
+  clearCombatEntities(); ui.setBossBar(null); ui.setBossWarning(null);
   ui.showDefeatBanner('Returning to retry the objective...', 2200);
 }
 
@@ -1438,15 +1778,23 @@ function finishDefeatReset() {
   } else if (isInTempleArena(knight.group.position.x, knight.group.position.z) || storyStage === 7) {
     activeBoss = null; pharaohBoss.group.visible = false; pharaohBoss.hp = pharaohBoss.maxHp;
     scene.background.setHex(0x05090e); scene.fog.color.setHex(0x060b12); moonLight.color.setHex(0xcce4ff);
-    knight.group.position.set(DESERT_ENTRANCE_POS.x - 5, getWalkableY(DESERT_ENTRANCE_POS.x - 5, DESERT_ENTRANCE_POS.z), DESERT_ENTRANCE_POS.z);
+    const rx = DESERT_ENTRANCE_POS.x - 5, rz = DESERT_ENTRANCE_POS.z, ry = getWalkableY(rx, rz);
+    knight.group.position.set(rx, ry, rz);
+    camera.position.set(rx, ry + 18.5, rz + 17.5);
     if (gameMode === 'story') setStoryStage(6);
+  } else if (storyStage === 8 || activeBoss?.id === 'volcanic') {
+    activeBoss = null; volcanicBoss.group.visible = false; volcanicBoss.hp = volcanicBoss.maxHp;
+    volcanicBossTriggered = false;
+    scene.background.setHex(0x05090e); scene.fog.color.setHex(0x060b12); moonLight.color.setHex(0xcce4ff);
+    knight.group.position.set(CALDERA_POS.x, getWalkableY(CALDERA_POS.x, CALDERA_POS.z + 22), CALDERA_POS.z + 22);
+    if (gameMode === 'story') setStoryStage(7.5);
   } else {
     knight.group.position.set(-1.5, 0, 10.5);
   }
   refreshStatus();
 }
 
-function damagePlayer(amount, sourcePos) {
+function damagePlayer(amount, sourcePos, knockStrength = 9.2) {
   if (playerIFrames > 0 || dashTimer > 0 || appState !== 'playing') return;
   const defenseMult = armorTier === 2 ? 0.66 : armorTier === 1 ? 0.82 : 1.0;
   const finalDmg = Math.max(5, Math.round(amount * defenseMult));
@@ -1458,23 +1806,65 @@ function damagePlayer(amount, sourcePos) {
   spawnParticles(p, 0xff4433, 12, { spread: 8, upRand: 4 });
   if (sourcePos && !isMounted) {
     const kb = new THREE.Vector3(p.x - sourcePos.x, 0, p.z - sourcePos.z);
-    if (kb.lengthSq() > 0.001) kb.normalize().multiplyScalar(9.2);
+    if (kb.lengthSq() > 0.001) kb.normalize().multiplyScalar(knockStrength);
     knight.knockVel.copy(kb);
   }
   if (playerHP <= 0) triggerPlayerDefeat();
   refreshStatus();
 }
 
+function triggerJungleWeaponWheelHint() {
+  if (wheelHintShown || gameMode !== 'story' || storyStage !== 5) return;
+  wheelHintShown = true;
+  ui.showTutorialHint(
+    'ARSENAL TACTIC · WEAPON WHEEL',
+    'Hold <kbd>E</kbd> to slow time and swap arms — fire the <b>Ashen Crossbow</b> from afar or chill tough foes with <b>Frostcleaver</b> during boss fights.',
+    9.5
+  );
+}
+
+function hitTrialTarget(tg) {
+  if (tg.hp <= 0) return;
+  tg.hp = 0;
+  tg.group.visible = false;
+  trialHits++;
+  coins += 25;
+  shake = 0.3;
+  spawnParticles(tg.group.position, 0x66ffee, 18, { spread: 9, upMin: 2, upRand: 4 });
+  spawnExpandingRing(tg.group.position, 0xffe07d, 4.0, 0.45);
+  ui.spawnFloatText(tg.group.position, `SHATTERED (${trialHits}/6)`, '#66ffee', true);
+
+  if (trialHits >= trialTargets.length) {
+    coins += 150;
+    rangedChargeMult = 1.45;
+    bonusRangedDmg += 10;
+    startGrandPrixQuest();
+    showUnlockShowcase(
+      'crossbow',
+      'HAWK-EYE QUIVER UNLOCKED',
+      'Marksman Trial complete (+150 Coins)! Crossbow charges 45% faster & deals +10 bolt damage. Next: Valley Grand Prix!',
+      () => ui.showDialogue('VALLEY GRAND PRIX OPEN! MOUNT YOUR WARHORSE [R] & FOLLOW THE POINTER TO SILVERSTREAM BRIDGE!', 6.0)
+    );
+  } else {
+    updatePostRelicObjective();
+  }
+  refreshStatus();
+}
+
 function damageEnemy(enemy, amount, fromPos, isHeavy = false, applyChill = false) {
+  if (enemy.isTrialTarget) { hitTrialTarget(enemy); return; }
   if (enemy.hp <= 0) return;
-  const finalAmt = enemy.isBoss && enemy.aiState === 'tired' ? Math.round(amount * 1.32) : amount;
+  if (enemy.role === 'jungle') triggerJungleWeaponWheelHint();
+
+  const tiredMult = enemy.id === 'volcanic' ? 1.42 : 1.32;
+  const finalAmt = enemy.isBoss && enemy.aiState === 'tired' ? Math.round(amount * tiredMult) : amount;
   enemy.hp = Math.max(0, enemy.hp - finalAmt);
   enemy.hitFlash = 0.1;
   if (applyChill) enemy.chillTimer = 2.4;
   if (!enemy.isBoss) enemy.stagger = Math.max(enemy.stagger, isHeavy ? 0.32 : 0.18);
 
   const kb = new THREE.Vector3(enemy.group.position.x - fromPos.x, 0, enemy.group.position.z - fromPos.z);
-  if (kb.lengthSq() > 0.001) kb.normalize().multiplyScalar(enemy.isBoss ? 1.8 : isHeavy ? 8.5 : 5.5);
+  if (kb.lengthSq() > 0.001) kb.normalize().multiplyScalar(enemy.isBoss ? 1.4 : isHeavy ? 8.5 : 5.5);
   enemy.knockVel.copy(kb);
 
   hitstop = isHeavy ? 0.055 : 0.035;
@@ -1521,56 +1911,90 @@ function checkRaidComplete() {
   const raidAlive = mobs.some((m) => m.role === 'raid' && m.hp > 0);
   if (!raidAlive && wardenBoss.hp <= 0) {
     raidCompleted = true;
-    activeBoss = null; ui.setBossBar(null);
+    activeBoss = null; ui.setBossBar(null); ui.setBossWarning(null);
     scene.background.setHex(0x05090e); scene.fog.color.setHex(0x060b12);
 
-    world.setVillageCheering(9.0);
+    world.setVillageCheering(10.0);
     [[-8, -32, 'OUR HERO!'], [8, -34, 'HUZZAH!'], [-8, -45, 'ASHENBROOK LIVES!'], [8, -45, 'THANK YOU!']].forEach(([vx, vz, txt], i) => {
-      setTimeout(() => ui.spawnFloatText({ x: vx, y: 1.6, z: vz }, txt, '#ffe07d', true), i * 280);
+      setTimeout(() => ui.spawnFloatText({ x: vx, y: 1.6, z: vz }, txt, '#ffe07d', true), i * 260);
     });
-
-    armorTier = 2;
-    unlockWeapon('legend_sword', true);
-    unlockWeapon('crossbow', false);
-    healPlayer(maxHP, true);
-    applyEquipmentVisuals();
-
-    // Advance story stage immediately so objective never depends on showcase callbacks
-    if (jungleKills >= 3) setStoryStage(6);
-    else setStoryStage(5);
-
-    ui.showDialogue('THE VILLAGERS CHEER FOR YOU! GIFTED: LEGENDARY ARMOR, SUNFORGED BLADE & ASHEN CROSSBOW!', 6.0);
-    showUnlockShowcase(
-      'legend_armor',
-      'CHAMPION REWARD UNLOCKED',
-      'Legendary Ashen Armor, Sunforged Blade & Ashen Crossbow equipped. Head south into Deepwood Jungle!'
-    );
+    ui.showDialogue('THE VILLAGERS ERUPT IN CHEERS AND APPLAUSE! ASHENBROOK STANDS FREE — THEY PRESENT YOU THEIR SACRED RELICS!', 5.5);
+    raidRewardTimer = 1.8;
   }
+}
+
+function grantRaidChampionRewards() {
+  armorTier = 2;
+  unlockWeapon('legend_sword', true);
+  unlockWeapon('crossbow', false);
+  healPlayer(maxHP, true);
+  applyEquipmentVisuals();
+
+  setStoryStage(jungleKills >= 3 ? 6 : 5);
+
+  showUnlockShowcase('legend_armor', 'LEGENDARY ASHEN ARMOR', 'Blessed golden-rune plate with animated halo & high defense', () => {
+    showUnlockShowcase('legend_sword', 'SUNFORGED BLADE', 'Swift village-blessed legendary sword', () => {
+      showUnlockShowcase('crossbow', 'ASHEN CROSSBOW', 'Replaces your Hunter Bow — hold [SPACE / RMB] to charge piercing bolts');
+    });
+  });
 }
 
 function handleBossDefeated(boss) {
   if (boss.id === 'frost') {
-    activeBoss = null; ui.setBossBar(null);
+    activeBoss = null; ui.setBossBar(null); ui.setBossWarning(null);
     healPlayer(maxHP, true); coins += 95;
     ui.spawnFloatText(boss.group.position, '+95 COINS', '#ffd466', true);
 
-    // Place Frostcleaver safely on walkable clear ground at the sanctum center if boss died near a pillar
-    const dropPos = boss.group.position.distanceTo(SNOW_MONUMENT_POS) < 6.5 ? boss.group.position : SNOW_MONUMENT_POS;
-    bossLootGroup.position.set(dropPos.x, getWalkableY(dropPos.x, dropPos.z), dropPos.z);
+    const dropX = SNOW_MONUMENT_POS.x;
+    const dropZ = SNOW_MONUMENT_POS.z + 3.4;
+    bossLootGroup.position.set(dropX, getWalkableY(dropX, dropZ), dropZ);
     bossLootGroup.visible = true;
     pendingWeaponDrop = 'frostcleaver';
 
     setStoryStage(2.5);
     ui.showDialogue('FROSTBOUND SOVEREIGN FALLS! WALK OVER THE FROSTCLEAVER AND PRESS [T] TO CLAIM IT.', 5.5);
   } else if (boss.id === 'warden') {
-    ui.setBossBar(null);
+    ui.setBossBar(null); ui.setBossWarning(null);
     flashMsg('THE WARDEN FALLS! CLEAR ANY REMAINING TROOPS.');
     checkRaidComplete();
   } else if (boss.id === 'pharaoh') {
-    pharaohDefeated = true; activeBoss = null; ui.setBossBar(null); clearCombatEntities();
-    appState = 'celebrate'; celebrateTimer = 3.4; confettiTick = 0;
-    ui.setObjective(null);
-    ui.showDialogue('THE SUN-FORGED PHARAOH IS VANQUISHED! THE CURSE OF ASH IS BROKEN!', 3.2);
+    pharaohDefeated = true; activeBoss = null; ui.setBossBar(null); ui.setBossWarning(null); clearCombatEntities();
+    coins += 140;
+    unlockWeapon('khopesh', false);
+
+    // Auto-teleport cleanly outside the Sunken Sand Temple so the 3D pointer & path to Caldera appear immediately
+    const exitX = DESERT_ENTRANCE_POS.x - 5.0;
+    const exitZ = DESERT_ENTRANCE_POS.z;
+    const exitY = getWalkableY(exitX, exitZ);
+    knight.group.position.set(exitX, exitY, exitZ);
+    knight.yaw = Math.atan2(CALDERA_POS.x - exitX, CALDERA_POS.z - exitZ);
+    knight.knockVel.set(0, 0, 0);
+    camera.position.set(exitX, exitY + 18.5, exitZ + 17.5);
+    camera.lookAt(exitX, exitY + 1.0, exitZ - 1.2);
+    scene.background.setHex(0x05090e);
+    scene.fog.color.setHex(0x060b12);
+    moonLight.color.setHex(0xcce4ff);
+
+    healPlayer(maxHP, true);
+    ui.spawnFloatText(knight.group.position, '+140 COINS', '#ffd466', true);
+    spawnExpandingRing(knight.group.position, 0xffcc44, 5.5, 0.7);
+
+    if (gameMode === 'story') {
+      setStoryStage(7.5);
+      ui.showDialogue('THE PHARAOH FALLS! YOU ARE RETURNED TO THE DUNES — FOLLOW THE POINTER NORTH-EAST TO THE ASHEN CALDERA!', 6.5);
+    }
+    showUnlockShowcase('khopesh', 'SOLAR KHOPESH', 'Curved desert blade forged of sun-gold — press [E] to equip anytime');
+  } else if (boss.id === 'volcanic') {
+    volcanicDefeated = true; activeBoss = null; ui.setBossBar(null); ui.setBossWarning(null); clearCombatEntities();
+    scene.background.setHex(0x05090e); scene.fog.color.setHex(0x060b12); moonLight.color.setHex(0xcce4ff);
+    if (gameMode === 'story') {
+      appState = 'celebrate'; celebrateTimer = 3.6; confettiTick = 0;
+      ui.setObjective(null);
+      ui.showDialogue('IGNIS REX IS VANQUISHED! THE VOLCANIC CURSE SHATTERS ACROSS THE VALLEY!', 3.4);
+    } else {
+      coins += 200; healPlayer(maxHP, true);
+      ui.showDialogue('IGNIS REX DEFEATED! +200 COINS AWARDED.', 5.0);
+    }
   }
 }
 
@@ -1599,8 +2023,9 @@ function triggerMeleeAttack() {
   getAllHostiles().forEach((m) => {
     const dx = m.group.position.x - p.x, dz = m.group.position.z - p.z;
     const dist = Math.hypot(dx, dz);
-    if (dist > reach) return;
-    if ((dx * fwdX + dz * fwdZ) / (dist || 1) > 0.05 || dist < 1.45) {
+    const hitReach = m.id === 'volcanic' ? reach + 1.1 : reach;
+    if (dist > hitReach) return;
+    if ((dx * fwdX + dz * fwdZ) / (dist || 1) > 0.05 || dist < 1.6) {
       damageEnemy(m, dmg, p, comboStep === 3, Boolean(w.chill));
     }
   });
@@ -1612,7 +2037,7 @@ function startRangedCharge() {
   if (!rangedId) { flashMsg('NO BOW OR CROSSBOW YET'); return; }
   activeWeaponId = rangedId; applyEquipmentVisuals(); refreshStatus();
   isChargingRanged = true; bowCharge = 0.08;
-  lockedTarget = findNearestHostile(32);
+  lockedTarget = findNearestHostile(36);
 }
 
 function releaseRangedShot() {
@@ -1627,8 +2052,8 @@ function releaseRangedShot() {
   if (slot) {
     const p = getActivePos(), power = Math.min(1, bowCharge);
     slot.active = true;
-    slot.dmg = Math.round(THREE.MathUtils.lerp(w.dmgMin, w.dmgMax, power));
-    slot.life = 1.6; slot.hex = w.color;
+    slot.dmg = Math.round(THREE.MathUtils.lerp(w.dmgMin, w.dmgMax, power)) + bonusRangedDmg;
+    slot.life = 1.85; slot.hex = w.color;
     slot.target = lockedTarget && lockedTarget.hp > 0 && lockedTarget.group.visible ? lockedTarget : null;
     slot.mesh.material.color.setHex(w.color);
     slot.mesh.position.set(p.x, p.y + 1.45, p.z);
@@ -1661,7 +2086,7 @@ function getCurrentInteractContext() {
     if (p.distanceTo(TAVERN_KEEPER_POS) < 5.0) return { type: 'vendor', vendor: 'tavern', label: isPostGameUnlocked() ? 'VISIT TAVERN KEEPER (FEAST & BOUNTIES)' : 'TAVERN KEEPER (UNLOCKS AFTER STORY)' };
   }
   if (p.distanceTo(DESERT_ENTRANCE_POS) < 5.5 && !isInTempleArena(p.x, p.z)) {
-    if (gameMode === 'open' || storyStage >= 6) return { type: 'temple_enter', label: 'ENTER SUNKEN SAND TEMPLE' };
+    if (gameMode === 'open' || (storyStage >= 6 && !pharaohDefeated)) return { type: 'temple_enter', label: 'ENTER SUNKEN SAND TEMPLE' };
   }
   if (isInTempleArena(p.x, p.z) && (!activeBoss || activeBoss.hp <= 0) && p.z > TEMPLE_ARENA_CENTER.z + 12) {
     return { type: 'temple_exit', label: 'LEAVE SUNKEN SAND TEMPLE' };
@@ -1670,6 +2095,14 @@ function getCurrentInteractContext() {
     const r = world.relics[i];
     if (!r.collected && r.group.visible && p.distanceTo(r.pos) < 4.2) {
       return { type: 'relic', relic: r, label: `ATTUNE RELIC: ${r.name.toUpperCase()}` };
+    }
+  }
+  if (postQuestStage === 3) {
+    for (let i = 0; i < watchfires.length; i++) {
+      const wf = watchfires[i];
+      if (!wf.lit && wf.group.visible && p.distanceTo(wf.pos) < 4.5) {
+        return { type: 'watchfire', wf, label: `IGNITE WATCHFIRE: ${wf.name.toUpperCase()}` };
+      }
     }
   }
   return null;
@@ -1711,16 +2144,20 @@ function handleInteract() {
   } else if (ctx.type === 'temple_enter') {
     if (isMounted) toggleMount();
     knight.group.position.set(TEMPLE_ARENA_CENTER.x, 0, TEMPLE_ARENA_CENTER.z + 13);
-    knight.yaw = Math.PI; clearCombatEntities();
+    knight.yaw = Math.PI;
+    camera.position.set(TEMPLE_ARENA_CENTER.x, 16.5, TEMPLE_ARENA_CENTER.z + 28);
+    clearCombatEntities();
     scene.background.setHex(0x1a120a); scene.fog.color.setHex(0x1a120a); moonLight.color.setHex(0xffd28a);
     if (!pharaohDefeated) {
       if (gameMode === 'story') setStoryStage(7);
       startPharaohRiseCutscene();
     } else {
-      ui.showDialogue('THE INNER SUN SANCTUM LIES SILENT. THE PHARAOH IS ALREADY VANQUISHED. WALK SOUTH TO LEAVE.', 5.0);
+      ui.showDialogue('THE INNER SUN SANCTUM LIES SILENT. WALK SOUTH TO LEAVE.', 5.0);
     }
   } else if (ctx.type === 'temple_exit') {
-    knight.group.position.set(DESERT_ENTRANCE_POS.x - 4, getWalkableY(DESERT_ENTRANCE_POS.x - 4, DESERT_ENTRANCE_POS.z), DESERT_ENTRANCE_POS.z);
+    const ex = DESERT_ENTRANCE_POS.x - 5, ez = DESERT_ENTRANCE_POS.z, ey = getWalkableY(ex, ez);
+    knight.group.position.set(ex, ey, ez);
+    camera.position.set(ex, ey + 18.5, ez + 17.5);
     scene.background.setHex(0x05090e); scene.fog.color.setHex(0x060b12); moonLight.color.setHex(0xcce4ff);
   } else if (ctx.type === 'relic') {
     const r = ctx.relic;
@@ -1735,8 +2172,41 @@ function handleInteract() {
     showUnlockShowcase(
       'relic',
       allDone ? 'CHAMPION OF THE VALLEY' : r.name.toUpperCase(),
-      allDone ? 'All 5 Ashen Relics attuned! Your Vitality is blessed (+50 Max HP).' : `Ashen Relic attuned (${relicsCollected}/${world.relics.length}) · +50 Coins`
+      allDone
+        ? 'All 5 Ashen Relics attuned (+50 Max HP)! New Side Quests unlocked — start with Marksman Trial at Moonfall Waterfall!'
+        : `Ashen Relic attuned (${relicsCollected}/${world.relics.length}) · +50 Coins`,
+      () => {
+        if (allDone) ui.showDialogue("NEW SIDE QUEST: MARKSMAN'S TRIAL! FOLLOW THE POINTER TO MOONFALL WATERFALL & SNIPE 6 ARCANE CRYSTALS!", 6.5);
+      }
     );
+  } else if (ctx.type === 'watchfire') {
+    const wf = ctx.wf;
+    wf.lit = true;
+    wf.idleRing.visible = false;
+    wf.flame.visible = true;
+    wf.skyBeam.visible = true;
+    watchfiresLit++;
+    coins += 40;
+    shake = 0.45;
+    healPlayer(35, true);
+    spawnExpandingRing(wf.pos, 0xffaa22, 6.2, 0.65);
+    spawnParticles(wf.pos, 0xffb347, 28, { spread: 10, upMin: 3, upRand: 5, life: 0.9 });
+    ui.spawnFloatText(wf.pos, `WATCHFIRE LIT (${watchfiresLit}/4)`, '#ffcf66', true);
+
+    if (watchfiresLit >= watchfires.length) {
+      coins += 200;
+      postQuestStage = 4;
+      dashCooldownBase = 0.4;
+      afterimagePool.forEach((a) => a.mat.color.setHex(0xffcf55));
+      updatePostRelicObjective();
+      showUnlockShowcase(
+        'relic',
+        'EMBER DASH BLESSING',
+        'All 4 Ancient Watchfires lit (+200 Coins)! Dash cooldown cut by 35% with golden trails. You are a True Legend of Ash!'
+      );
+    } else {
+      updatePostRelicObjective();
+    }
   }
   refreshStatus();
 }
@@ -1814,8 +2284,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyR' && !e.repeat) toggleMount();
   if (e.code === 'KeyG' && !e.repeat && horseAvailable && !isMounted) { horse.calling = true; flashMsg('WHISTLED FOR WARHORSE...'); }
   if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !isMounted && dashCooldown <= 0) {
-    dashTimer = 0.21; dashCooldown = 0.62; dashAfterimageTick = 0;
-    spawnParticles(knight.group.position, getBiomeDustColor(knight.group.position.x, knight.group.position.z), 7, { spread: 5.5, upMin: 1, upRand: 2, gravity: 10, life: 0.35 });
+    dashTimer = 0.21; dashCooldown = dashCooldownBase; dashAfterimageTick = 0;
+    spawnParticles(knight.group.position, dashCooldownBase < 0.5 ? 0xffcf55 : getBiomeDustColor(knight.group.position.x, knight.group.position.z), 7, { spread: 5.5, upMin: 1, upRand: 2, gravity: 10, life: 0.35 });
   }
 });
 
@@ -1845,11 +2315,40 @@ window.addEventListener('resize', () => {
 });
 
 // =========================================================
-// 10. BOSS AI & HELPERS
+// 10. BOSS AI (INCLUDING IGNIS REX) & SMOOTH WALL-SLIDING
 // =========================================================
 function clampArenaPos(pos) {
   pos.x = THREE.MathUtils.clamp(pos.x, TEMPLE_ARENA_CENTER.x - TEMPLE_ARENA_HALF + 1.4, TEMPLE_ARENA_CENTER.x + TEMPLE_ARENA_HALF - 1.4);
   pos.z = THREE.MathUtils.clamp(pos.z, TEMPLE_ARENA_CENTER.z - TEMPLE_ARENA_HALF + 1.4, TEMPLE_ARENA_CENTER.z + TEMPLE_ARENA_HALF - 1.4);
+}
+
+function clampCruciblePos(pos) {
+  const dx = pos.x - CALDERA_POS.x, dz = pos.z - CALDERA_POS.z;
+  const dist = Math.hypot(dx, dz);
+  if (dist > 13.4) {
+    pos.x = CALDERA_POS.x + (dx / dist) * 13.4;
+    pos.z = CALDERA_POS.z + (dz / dist) * 13.4;
+  }
+}
+
+function hitsCollider(x, z, pad) {
+  for (let i = 0; i < world.colliders.length; i++) {
+    const c = world.colliders[i];
+    if (Math.hypot(x - c.x, z - c.z) < c.r + pad) return true;
+  }
+  return false;
+}
+
+function moveWithSlide(pos, dx, dz, pad) {
+  const curX = pos.x, curZ = pos.z;
+  const tx = THREE.MathUtils.clamp(curX + dx, -WORLD_HALF + 5, WORLD_HALF - 5);
+  const tz = THREE.MathUtils.clamp(curZ + dz, -WORLD_HALF + 5, WORLD_HALF - 5);
+
+  if (!hitsCollider(tx, tz, pad)) { pos.x = tx; pos.z = tz; return true; }
+  let moved = false;
+  if (!hitsCollider(tx, curZ, pad)) { pos.x = tx; moved = true; }
+  if (!hitsCollider(pos.x, tz, pad)) { pos.z = tz; moved = true; }
+  return moved;
 }
 
 function updateActiveBossAI(boss, dt, t, playerPos) {
@@ -1866,10 +2365,16 @@ function updateActiveBossAI(boss, dt, t, playerPos) {
     boss.wingL.rotation.y = flap; boss.wingR.rotation.y = -flap;
   }
   if (boss.id === 'pharaoh' && boss.vortex) { boss.vortex.rotation.z = t * 4.0; boss.sunDisc.rotation.z = -t * 1.2; }
+  if (boss.id === 'volcanic') {
+    boss.crown.rotation.y = t * (boss.aiState === 'tired' ? 0.4 : 2.6);
+    boss.furnaceCore.rotation.y = -t * 3.0;
+    if (boss.auraCooldown > 0) boss.auraCooldown -= dt;
+  }
 
   if (boss.knockVel.lengthSq() > 0.04) {
     boss.group.position.x += boss.knockVel.x * dt; boss.group.position.z += boss.knockVel.z * dt;
     if (boss.id === 'pharaoh') clampArenaPos(boss.group.position);
+    if (boss.id === 'volcanic') clampCruciblePos(boss.group.position);
     boss.knockVel.multiplyScalar(Math.exp(-8 * dt));
   }
 
@@ -1878,21 +2383,36 @@ function updateActiveBossAI(boss, dt, t, playerPos) {
 
   boss.stateTimer -= dt;
   if (boss.aiState === 'tired') {
-    boss.phaseHint = 'BOSS TIRED — STRIKE NOW!';
+    boss.phaseHint = boss.id === 'volcanic' ? 'OVERHEATED — RUSH IN & STRIKE WITH MELEE!' : 'BOSS TIRED — STRIKE NOW!';
+    if (boss.id === 'volcanic') {
+      boss.auraRing.visible = false;
+      boss.leftArm.rotation.x = THREE.MathUtils.lerp(boss.leftArm.rotation.x, 0.55, 0.14);
+      ui.setBossWarning('OVERHEATED & EXPOSED — STRIKE WITH MELEE BLADES NOW!', true);
+    } else {
+      ui.setBossWarning(null);
+    }
     const baseY = getWalkableY(boss.group.position.x, boss.group.position.z);
-    boss.group.position.y = THREE.MathUtils.lerp(boss.group.position.y, baseY - 0.3 + Math.sin(t * 7) * 0.07, 0.2);
-    boss.weaponArm.rotation.x = THREE.MathUtils.lerp(boss.weaponArm.rotation.x, 0.78, 0.15);
+    boss.group.position.y = THREE.MathUtils.lerp(boss.group.position.y, baseY - 0.35 + Math.sin(t * 7) * 0.07, 0.2);
+    boss.weaponArm.rotation.x = THREE.MathUtils.lerp(boss.weaponArm.rotation.x, 0.85, 0.15);
     if (boss.stateTimer <= 0) {
-      boss.aiState = 'attack'; boss.stateTimer = boss.id === 'pharaoh' ? 6.4 : 5.6; boss.attackTimer = 0.65;
-      spawnExpandingRing(boss.group.position, boss.accentHex, 4.4, 0.45);
+      boss.aiState = 'attack';
+      boss.stateTimer = boss.id === 'volcanic' ? 6.8 : boss.id === 'pharaoh' ? 6.4 : 5.6;
+      boss.attackTimer = 0.7;
+      if (boss.id === 'volcanic') boss.auraRing.visible = true;
+      spawnExpandingRing(boss.group.position, boss.accentHex, boss.id === 'volcanic' ? 6.2 : 4.4, 0.45);
     }
     return;
   }
 
-  boss.phaseHint = 'DODGE ASSAULT — DASH [SHIFT] THROUGH BLOWS!';
+  if (boss.id !== 'volcanic') {
+    boss.phaseHint = 'DODGE ASSAULT — DASH [SHIFT] THROUGH BLOWS!';
+    ui.setBossWarning(null);
+  }
   if (boss.stateTimer <= 0) {
-    boss.aiState = 'tired'; boss.stateTimer = boss.id === 'pharaoh' ? 2.8 : 3.2; boss.airborne = 0;
-    spawnParticles(boss.group.position, 0xc8d8e6, 12, { spread: 5, upMin: 1, upRand: 2, gravity: 2 });
+    boss.aiState = 'tired';
+    boss.stateTimer = boss.id === 'volcanic' ? 3.8 : boss.id === 'pharaoh' ? 2.8 : 3.2;
+    boss.airborne = 0;
+    spawnParticles(boss.group.position, 0xc8d8e6, 16, { spread: 6, upMin: 1.5, upRand: 3, gravity: 2 });
     return;
   }
 
@@ -1997,6 +2517,72 @@ function updateActiveBossAI(boss, dt, t, playerPos) {
         const baseAng = Math.atan2(playerPos.x - boss.group.position.x, playerPos.z - boss.group.position.z);
         [-0.46, -0.23, 0, 0.23, 0.46].forEach((off) => spawnOrb(boss.group.position, new THREE.Vector3(boss.group.position.x + Math.sin(baseAng + off) * 14, 0, boss.group.position.z + Math.cos(baseAng + off) * 14), 0xffbb33, boss, 11.4, 20));
         boss.attackTimer = 1.6;
+      }
+    }
+  } else if (boss.id === 'volcanic') {
+    boss.group.position.y = getWalkableY(boss.group.position.x, boss.group.position.z);
+    boss.auraRing.visible = true;
+    boss.auraRing.rotation.z = t * 1.8;
+    boss.auraMat.opacity = 0.5 + Math.sin(t * 7.5) * 0.22;
+    boss.phaseHint = 'SEARING FURY — KEEP DISTANCE & FIRE CROSSBOW!';
+
+    if (dist < 5.3) {
+      ui.setBossWarning('TOO CLOSE! SCORCHING AURA BURNS — BACK OFF & WAIT FOR OVERHEAT!', false);
+      if (boss.auraCooldown <= 0) {
+        boss.auraCooldown = 1.1;
+        boss.weaponArm.rotation.x = 1.15;
+        shake = 0.9;
+        spawnExpandingRing(boss.group.position, 0xff4c18, 6.4, 0.4);
+        spawnParticles(playerPos, 0xff6622, 18, { spread: 10, upRand: 5 });
+        damagePlayer(42, boss.group.position, 15.5);
+      }
+    } else {
+      ui.setBossWarning('MOLTEN FURY ACTIVE — STRIKE WITH CROSSBOW & WAIT FOR HIM TO COOL DOWN', false);
+    }
+
+    if (dist > 6.4 && dist < 34) {
+      boss.group.position.x += ((playerPos.x - boss.group.position.x) / dist) * boss.speed * slowMult * dt;
+      boss.group.position.z += ((playerPos.z - boss.group.position.z) / dist) * boss.speed * slowMult * dt;
+      clampCruciblePos(boss.group.position);
+    }
+
+    boss.weaponArm.rotation.x = THREE.MathUtils.lerp(boss.weaponArm.rotation.x, -0.35 + Math.sin(t * 3.5) * 0.2, 0.14);
+    boss.leftArm.rotation.x = THREE.MathUtils.lerp(boss.leftArm.rotation.x, -0.65, 0.14);
+
+    boss.attackTimer -= dt * slowMult;
+    if (boss.attackTimer <= 0 && dist < 36) {
+      boss.attackStep = (boss.attackStep + 1) % 3;
+      if (boss.attackStep === 0) {
+        boss.weaponArm.rotation.x = 1.25;
+        shake = Math.max(shake, 0.7);
+        spawnExpandingRing(boss.group.position, 0xff5511, 8.0, 0.55);
+        spawnHazard(playerPos.x, playerPos.z, 0.8, 2.35, 26, 0xff5511);
+        for (let k = 0; k < 5; k++) {
+          const ang = (k / 5) * Math.PI * 2 + t;
+          const hx = THREE.MathUtils.clamp(boss.group.position.x + Math.cos(ang) * 7.2, CALDERA_POS.x - 13, CALDERA_POS.x + 13);
+          const hz = THREE.MathUtils.clamp(boss.group.position.z + Math.sin(ang) * 7.2, CALDERA_POS.z - 13, CALDERA_POS.z + 13);
+          spawnHazard(hx, hz, 0.95, 2.0, 22, 0xff7722);
+        }
+        boss.attackTimer = 1.9;
+      } else if (boss.attackStep === 1) {
+        boss.leftArm.rotation.x = -1.2;
+        const baseAng = Math.atan2(playerPos.x - boss.group.position.x, playerPos.z - boss.group.position.z);
+        [-0.48, -0.24, 0, 0.24, 0.48].forEach((off) =>
+          spawnOrb(
+            boss.group.position,
+            new THREE.Vector3(boss.group.position.x + Math.sin(baseAng + off) * 16, 0, boss.group.position.z + Math.cos(baseAng + off) * 16),
+            0xff6622, boss, 11.8, 22
+          )
+        );
+        boss.attackTimer = 1.75;
+      } else {
+        const dir = new THREE.Vector3(playerPos.x - boss.group.position.x, 0, playerPos.z - boss.group.position.z).normalize();
+        for (let k = 1; k <= 6; k++) {
+          const fx = THREE.MathUtils.clamp(boss.group.position.x + dir.x * (k * 2.9), CALDERA_POS.x - 13.5, CALDERA_POS.x + 13.5);
+          const fz = THREE.MathUtils.clamp(boss.group.position.z + dir.z * (k * 2.9), CALDERA_POS.z - 13.5, CALDERA_POS.z + 13.5);
+          spawnHazard(fx, fz, 0.55 + k * 0.16, 1.95, 24, 0xff4411);
+        }
+        boss.attackTimer = 1.95;
       }
     }
   }
@@ -2114,7 +2700,7 @@ function animate() {
     ui.tickDialogue(rawDt);
 
     if (cutscene.type === 'frost_drop') {
-      const target = SNOW_MONUMENT_POS;
+      const target = new THREE.Vector3(SNOW_MONUMENT_POS.x, 0.2, SNOW_MONUMENT_POS.z + 3.6);
       camera.position.lerp(new THREE.Vector3(target.x + 11, 10.5, target.z + 15), 3.5 * rawDt);
       camera.lookAt(target.x, 3.0, target.z);
       if (prog < 0.52) {
@@ -2149,6 +2735,18 @@ function animate() {
       if (Math.random() < 0.45) spawnParticles({ x: c.x, y: 0.4, z: c.z - 6 }, 0xffbe55, 4, { spread: 6, upMin: 2.5, upRand: 3.5, gravity: 2 });
       camera.position.lerp(new THREE.Vector3(c.x + 8, 8.5, c.z + 9), 3.0 * rawDt);
       camera.lookAt(c.x, 2.6, c.z - 6);
+    } else if (cutscene.type === 'volcanic_awaken') {
+      const bx = CALDERA_POS.x, bz = CALDERA_POS.z - 5.5;
+      volcanicBoss.group.position.y = THREE.MathUtils.lerp(-6.5, 0.2, Math.min(1, prog * 1.3));
+      volcanicBoss.crown.rotation.y = realT * 4.0;
+      if (Math.random() < 0.55) spawnParticles({ x: bx, y: 0.6, z: bz }, 0xff6622, 6, { spread: 8, upMin: 3, upRand: 5, gravity: 4 });
+      if (prog > 0.72 && !cutscene.impacted) {
+        cutscene.impacted = true;
+        shake = 1.2;
+        spawnExpandingRing({ x: bx, y: 0.2, z: bz }, 0xff5511, 10.0, 0.75);
+      }
+      camera.position.lerp(new THREE.Vector3(bx + 12, 10.5, bz + 16), 3.0 * rawDt);
+      camera.lookAt(bx, 3.2, bz);
     }
     updateParticlesPool(rawDt);
     vfxRingPool.forEach((r) => { if (!r.active) return; r.life -= rawDt; if (r.life <= 0) { r.active = false; r.m.visible = false; return; } const p = 1 - r.life / r.maxLife; r.m.scale.setScalar(0.35 + p * r.maxScale); r.m.material.opacity = (1 - p) * 0.85; });
@@ -2203,8 +2801,13 @@ function animate() {
   }
   asciiPass.uniforms.uFlash.value = 0;
 
-  if (gameMode === 'story' && storyStage < 8) runTime += dt;
+  if (gameMode === 'story' && storyStage < 9) runTime += dt;
   ui.tickDialogue(rawDt);
+
+  if (raidRewardTimer > 0) {
+    raidRewardTimer -= rawDt;
+    if (raidRewardTimer <= 0) grantRaidChampionRewards();
+  }
 
   timeSinceDamage += dt;
   if (playerHP < maxHP && timeSinceDamage >= 4.0) playerHP = Math.min(maxHP, playerHP + 4.0 * dt);
@@ -2222,9 +2825,9 @@ function animate() {
   if (rangedCooldown > 0) rangedCooldown -= dt;
   if (isChargingRanged) {
     const rangedId = getPreferredRangedId();
-    bowCharge = Math.min(1.0, bowCharge + dt * (rangedId === 'crossbow' ? 1.5 : 1.05));
-    if (!lockedTarget || lockedTarget.hp <= 0 || !lockedTarget.group.visible || lockedTarget.group.position.distanceTo(getActivePos()) > 34) {
-      lockedTarget = findNearestHostile(32);
+    bowCharge = Math.min(1.0, bowCharge + dt * (rangedId === 'crossbow' ? 1.5 : 1.05) * rangedChargeMult);
+    if (!lockedTarget || lockedTarget.hp <= 0 || !lockedTarget.group.visible || lockedTarget.group.position.distanceTo(getActivePos()) > 38) {
+      lockedTarget = findNearestHostile(36);
     }
     if (lockedTarget && !isMounted) {
       const p = knight.group.position;
@@ -2233,7 +2836,7 @@ function animate() {
     ui.updateLockReticle(lockedTarget ? lockedTarget.group.position : null, camera, bowCharge);
   } else ui.updateLockReticle(null, camera, 0);
 
-  // --- MOVEMENT ---
+  // --- SMOOTH SLIDING MOVEMENT + DEEP SNOW DRAG ---
   const blockMove = ui.isBlockingInput() || ui.isWheelOpen();
   const inputX = blockMove ? 0 : (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0);
   const inputZ = blockMove ? 0 : (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0);
@@ -2245,7 +2848,8 @@ function animate() {
   if (isMounted) {
     const sprinting = !blockMove && (keys['ShiftLeft'] || keys['ShiftRight']);
     const inRiver = isInWater(horse.root.position.x, horse.root.position.z);
-    const maxSpeed = (sprinting ? 18.2 : 11.4) * speedCharmMult * (inRiver ? 0.78 : 1.0);
+    const inSnowBank = isInDeepSnow(horse.root.position.x, horse.root.position.z);
+    const maxSpeed = (sprinting ? 18.2 : 11.4) * speedCharmMult * horseBoostMult * (inRiver ? 0.78 : inSnowBank ? 0.72 : 1.0);
     if (hasInput) {
       const targetYaw = Math.atan2(inputX, inputZ);
       let diff = targetYaw - horse.yaw;
@@ -2258,16 +2862,15 @@ function animate() {
       horse.bank = 0; horse.speed = THREE.MathUtils.lerp(horse.speed, 0, 1 - Math.exp(-4.2 * dt));
       if (horse.speed < 0.08) horse.speed = 0;
     }
-    const nx = THREE.MathUtils.clamp(horse.root.position.x + Math.sin(horse.yaw) * horse.speed * dt, -WORLD_HALF + 5, WORLD_HALF - 5);
-    const nz = THREE.MathUtils.clamp(horse.root.position.z + Math.cos(horse.yaw) * horse.speed * dt, -WORLD_HALF + 5, WORLD_HALF - 5);
-    if (!world.colliders.some((c) => Math.hypot(nx - c.x, nz - c.z) < c.r + 0.9)) { horse.root.position.x = nx; horse.root.position.z = nz; }
-    else horse.speed *= 0.35;
+    const moved = moveWithSlide(horse.root.position, Math.sin(horse.yaw) * horse.speed * dt, Math.cos(horse.yaw) * horse.speed * dt, 0.85);
+    if (!moved) horse.speed *= 0.4;
     horse.root.position.y = THREE.MathUtils.lerp(horse.root.position.y, getWalkableY(horse.root.position.x, horse.root.position.z), 1 - Math.exp(-14 * dt));
     horse.root.rotation.y = horse.yaw;
     currentMoveSpeed = horse.speed;
-    if (horse.speed > 4.5 && splashCooldown <= 0) {
+    if (horse.speed > 4.0 && splashCooldown <= 0) {
       if (inRiver) spawnParticles(horse.root.position, 0xdff5ff, 5, { spread: 6, upRand: 4 });
-      else if (horse.speed > 11.5) spawnParticles(horse.root.position, getBiomeDustColor(nx, nz), 3, { spread: 4, upRand: 2 });
+      else if (inSnowBank) spawnParticles(horse.root.position, 0xeaf6ff, 5, { spread: 5, upRand: 2.5 });
+      else if (horse.speed > 11.5) spawnParticles(horse.root.position, horseBoostMult > 1.05 ? 0x66ffee : getBiomeDustColor(horse.root.position.x, horse.root.position.z), 3, { spread: 4, upRand: 2 });
       splashCooldown = 0.09;
     }
   } else {
@@ -2278,7 +2881,8 @@ function animate() {
       if (dashAfterimageTick <= 0) { dashAfterimageTick = 0.035; spawnAfterimage(knight.group.position, knight.yaw); }
       if (dashTimer <= 0 && wasDashing) { skidTimer = 0.16; spawnParticles(knight.group.position, 0xbbeeff, 7, { spread: 6, upMin: 0.6, upRand: 2.2, life: 0.3 }); }
     }
-    const moveMult = (isChargingRanged ? 0.6 : 1.0) * speedCharmMult;
+    const inSnowBank = isInDeepSnow(knight.group.position.x, knight.group.position.z);
+    const moveMult = (isChargingRanged ? 0.6 : 1.0) * (inSnowBank && dashTimer <= 0 ? 0.62 : 1.0) * speedCharmMult;
     knight.speed = THREE.MathUtils.lerp(knight.speed, hasInput ? (dashTimer > 0 ? 19.5 : 8.5 * moveMult) : (dashTimer > 0 ? 18.0 : 0), 1 - Math.exp(-12 * dt));
     if (hasInput && !isChargingRanged) {
       const targetYaw = Math.atan2(inputX, inputZ);
@@ -2294,19 +2898,20 @@ function animate() {
 
     if (Math.hypot(vx, vz) > 0.15) {
       const inArena = isInTempleArena(knight.group.position.x, knight.group.position.z);
-      let nx = knight.group.position.x + vx * dt, nz = knight.group.position.z + vz * dt;
       if (inArena) {
-        knight.group.position.x = THREE.MathUtils.clamp(nx, TEMPLE_ARENA_CENTER.x - TEMPLE_ARENA_HALF + 1.2, TEMPLE_ARENA_CENTER.x + TEMPLE_ARENA_HALF - 1.2);
-        knight.group.position.z = THREE.MathUtils.clamp(nz, TEMPLE_ARENA_CENTER.z - TEMPLE_ARENA_HALF + 1.2, TEMPLE_ARENA_CENTER.z + TEMPLE_ARENA_HALF - 1.2);
+        knight.group.position.x = THREE.MathUtils.clamp(knight.group.position.x + vx * dt, TEMPLE_ARENA_CENTER.x - TEMPLE_ARENA_HALF + 1.2, TEMPLE_ARENA_CENTER.x + TEMPLE_ARENA_HALF - 1.2);
+        knight.group.position.z = THREE.MathUtils.clamp(knight.group.position.z + vz * dt, TEMPLE_ARENA_CENTER.z - TEMPLE_ARENA_HALF + 1.2, TEMPLE_ARENA_CENTER.z + TEMPLE_ARENA_HALF - 1.2);
       } else {
-        nx = THREE.MathUtils.clamp(nx, -WORLD_HALF + 5, WORLD_HALF - 5);
-        nz = THREE.MathUtils.clamp(nz, -WORLD_HALF + 5, WORLD_HALF - 5);
-        if (!world.colliders.some((c) => Math.hypot(nx - c.x, nz - c.z) < c.r + 0.55)) { knight.group.position.x = nx; knight.group.position.z = nz; }
+        moveWithSlide(knight.group.position, vx * dt, vz * dt, 0.52);
       }
       knight.group.position.y = THREE.MathUtils.lerp(knight.group.position.y, getWalkableY(knight.group.position.x, knight.group.position.z), 1 - Math.exp(-15 * dt));
       knight.leftLeg.rotation.x = Math.sin(t * 13) * 0.55; knight.rightLeg.rotation.x = -Math.sin(t * 13) * 0.55;
       knight.leftArmPivot.rotation.x = -Math.sin(t * 13) * 0.35; knight.bodyPivot.position.y = Math.abs(Math.sin(t * 13)) * 0.08;
-      if (isInWater(nx, nz) && splashCooldown <= 0) { spawnParticles(knight.group.position, 0xdff5ff, 3, { spread: 3.8, upRand: 2.5 }); splashCooldown = 0.16; }
+      if (isInWater(knight.group.position.x, knight.group.position.z) && splashCooldown <= 0) {
+        spawnParticles(knight.group.position, 0xdff5ff, 3, { spread: 3.8, upRand: 2.5 }); splashCooldown = 0.16;
+      } else if (inSnowBank && splashCooldown <= 0) {
+        spawnParticles(knight.group.position, 0xeaf6ff, 4, { spread: 4.0, upMin: 0.8, upRand: 1.8, life: 0.35 }); splashCooldown = 0.2;
+      }
     } else {
       knight.leftLeg.rotation.x *= 0.82; knight.rightLeg.rotation.x *= 0.82;
       knight.leftArmPivot.rotation.x *= 0.85; knight.bodyPivot.position.y *= 0.85;
@@ -2322,7 +2927,7 @@ function animate() {
         const targetYaw = Math.atan2(knight.group.position.x - horse.root.position.x, knight.group.position.z - horse.root.position.z);
         let diff = targetYaw - horse.yaw; while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
         horse.yaw += THREE.MathUtils.clamp(diff, -4.5 * dt, 4.5 * dt);
-        horse.speed = THREE.MathUtils.lerp(horse.speed, 13.8 * speedCharmMult, 1 - Math.exp(-4 * dt));
+        horse.speed = THREE.MathUtils.lerp(horse.speed, 13.8 * speedCharmMult * horseBoostMult, 1 - Math.exp(-4 * dt));
         horse.root.position.x += Math.sin(horse.yaw) * horse.speed * dt;
         horse.root.position.z += Math.cos(horse.yaw) * horse.speed * dt;
         horse.root.position.y = getWalkableY(horse.root.position.x, horse.root.position.z);
@@ -2360,20 +2965,95 @@ function animate() {
 
   if (bossLootGroup.visible) { lootAxe.rotation.y = t * 2.6; lootAxe.position.y = 0.95 + Math.sin(t * 3.5) * 0.2; }
 
+  // --- POST-RELIC SIDE QUEST UPDATES ---
+  if (postQuestStage === 1) {
+    trialTargets.forEach((tg, i) => {
+      if (tg.hp <= 0 || !tg.group.visible) return;
+      tg.angle += tg.speed * dt;
+      tg.group.position.set(
+        WATERFALL_POOL.x + Math.cos(tg.angle) * tg.radius,
+        tg.baseY + Math.sin(t * 3.0 + i) * 0.45,
+        WATERFALL_POOL.z + Math.sin(tg.angle) * tg.radius
+      );
+      tg.crystal.rotation.y = t * 2.8;
+      tg.ring.rotation.x = t * 2.2;
+      tg.ring.rotation.y = -t * 1.8;
+    });
+  } else if (postQuestStage === 2 && raceGateGroup.visible) {
+    raceGateRing.rotation.z = t * 1.8;
+    const gate = RACE_GATES[raceGateIdx];
+    if (raceActive) {
+      raceTimer -= rawDt;
+      if (raceTimer <= 0) {
+        raceActive = false;
+        raceGateIdx = 0;
+        raceTimer = 70;
+        positionRaceGate(0);
+        flashMsg('TIME UP! GALLOP BACK TO GATE 1 TO RETRY.');
+        updatePostRelicObjective();
+      }
+    }
+    if (Math.hypot(playerPos.x - gate.pos.x, playerPos.z - gate.pos.z) < 4.2) {
+      if (!raceActive && !isMounted) {
+        flashMsg('MOUNT YOUR WARHORSE [R] TO START THE GRAND PRIX!');
+      } else {
+        if (!raceActive) {
+          raceActive = true;
+          raceTimer = 70;
+          ui.showDialogue('VALLEY GRAND PRIX STARTED! FOLLOW THE POINTER THROUGH ALL 6 GATES!', 4.0);
+        } else {
+          raceTimer = Math.min(75, raceTimer + 4.0);
+        }
+        spawnExpandingRing(gate.pos, 0x66ffee, 6.0, 0.55);
+        spawnParticles(gate.pos, 0xffe07d, 20, { spread: 9, upMin: 2, upRand: 4 });
+        raceGateIdx++;
+        if (raceGateIdx >= RACE_GATES.length) {
+          raceActive = false;
+          raceGateGroup.visible = false;
+          coins += 180;
+          horseBoostMult = 1.18;
+          startWatchfiresQuest();
+          showUnlockShowcase(
+            'charm',
+            'WINDSTRIDE STEED UNLOCKED',
+            'Valley Grand Prix cleared (+180 Coins)! Warhorse gallop boosted +18% with cyan trails. Next: Awaken the 4 Watchfires!',
+            () => ui.showDialogue('FINAL TRIAL: AWAKEN THE 4 ANCIENT WATCHFIRES! FOLLOW THE POINTER & PRESS [T] AT EACH BRAZIER.', 6.0)
+          );
+          refreshStatus();
+        } else {
+          ui.spawnFloatText(playerPos, `GATE ${raceGateIdx}/${RACE_GATES.length} · +4s`, '#66ffee', true);
+          positionRaceGate(raceGateIdx);
+          updatePostRelicObjective();
+        }
+      }
+    }
+  } else if (postQuestStage === 3) {
+    watchfires.forEach((wf, i) => {
+      if (!wf.group.visible) return;
+      if (wf.lit) { wf.flame.rotation.y = t * 3.2 + i; wf.flame.scale.y = 0.9 + Math.sin(t * 10 + i) * 0.2; }
+      else wf.idleRing.scale.setScalar(0.95 + Math.sin(t * 4 + i) * 0.12);
+    });
+  }
+
   // Biome Atmosphere Edge Effect
   if (!isInTempleArena(playerPos.x, playerPos.z)) {
-    const bw = getBiomeWeights(playerPos.x, playerPos.z);
-    if (bw.caldera > 0.38) ui.setBiomeAtmosphere('caldera');
-    else if (bw.swamp > 0.38) ui.setBiomeAtmosphere('swamp');
-    else if (bw.ice + bw.frost > 0.42) ui.setBiomeAtmosphere('snow');
-    else if (bw.desert > 0.38) ui.setBiomeAtmosphere('desert');
-    else if (bw.jungle > 0.38) ui.setBiomeAtmosphere('jungle');
-    else ui.setBiomeAtmosphere('');
+    if (isInDeepSnow(playerPos.x, playerPos.z)) {
+      ui.setBiomeAtmosphere('deep-snow');
+    } else {
+      const bw = getBiomeWeights(playerPos.x, playerPos.z);
+      if (bw.caldera > 0.38) ui.setBiomeAtmosphere('caldera');
+      else if (bw.swamp > 0.38) ui.setBiomeAtmosphere('swamp');
+      else if (bw.ice + bw.frost > 0.42) ui.setBiomeAtmosphere('snow');
+      else if (bw.desert > 0.38) ui.setBiomeAtmosphere('desert');
+      else if (bw.jungle > 0.38) ui.setBiomeAtmosphere('jungle');
+      else ui.setBiomeAtmosphere('');
+    }
   } else {
     ui.setBiomeAtmosphere('desert');
   }
 
   // --- STORY LOCATION TRIGGERS & SPIRIT TRAIL ---
+  const inArena = isInTempleArena(playerPos.x, playerPos.z);
   if (gameMode === 'story') {
     if (storyStage === 2 && !frostBossTriggered && playerPos.distanceTo(SNOW_MONUMENT_POS) < 11.5) {
       startFrostBossCutscene();
@@ -2382,6 +3062,15 @@ function animate() {
       setStoryStage(3.5);
       ui.showDialogue('WELCOME TO ASHENBROOK! SPEAK WITH THE BLACKSMITH [T] TO FORGE YOUR STEEL ARMOR & BROADSWORD.', 5.5);
     }
+    if (raidArmed && storyStage === 3.5 && !ui.isBlockingInput() && playerPos.distanceTo(raidArmedPos) > 3.2) {
+      startWardenMarchCutscene();
+    }
+    if (storyStage === 7.5 && !volcanicBossTriggered && !inArena && playerPos.distanceTo(CALDERA_POS) < 16.0) {
+      startVolcanicBossCutscene();
+    }
+    const showTrail = storyStage >= 1 && storyStage < 8 && storyStage !== 4 && storyStage !== 7 && !inArena;
+    spiritTrail.visible = showTrail;
+    objectiveBeacon.visible = showTrail;
     if (spiritTrail.visible) {
       const tp = spiritTrail.geometry.attributes.position.array;
       for (let i = 0; i < trailCount; i++) {
@@ -2393,21 +3082,26 @@ function animate() {
       }
       spiritTrail.geometry.attributes.position.needsUpdate = true;
     }
+  } else if (gameMode === 'open' && !volcanicBossTriggered && !volcanicDefeated && playerPos.distanceTo(CALDERA_POS) < 15.5) {
+    startVolcanicBossCutscene();
   }
 
-  // --- SMOOTH 3D OBJECTIVE DIRECTION ARROW (HIDES DURING BOSS FIGHTS) ---
+  // --- SMOOTH 3D OBJECTIVE DIRECTION POINTER (ALWAYS ACTIVE FOR STORY, RELICS & SIDE QUESTS) ---
   const inBossFight = Boolean(activeBoss && activeBoss.hp > 0 && activeBoss.group.visible);
   let arrowTarget = null;
-  if (!inBossFight && !isInTempleArena(playerPos.x, playerPos.z)) {
-    if (gameMode === 'story' && storyStage < 7) arrowTarget = storyObjectivePos;
-    else {
+  if (!inBossFight && !inArena) {
+    if (gameMode === 'story' && storyStage < 8) {
+      arrowTarget = storyObjectivePos;
+    } else if (relicsCollected < world.relics.length) {
       const nearestRelic = getNearestUncollectedRelic(playerPos);
       if (nearestRelic) arrowTarget = nearestRelic.pos;
+    } else {
+      arrowTarget = getActivePostRelicTarget(playerPos);
     }
   }
-  if (arrowTarget && playerPos.distanceTo(arrowTarget) > 4.2) {
+  if (arrowTarget && Math.hypot(arrowTarget.x - playerPos.x, arrowTarget.z - playerPos.z) > 3.2) {
     objArrowGroup.visible = true;
-    objArrowGroup.position.set(playerPos.x, playerPos.y + 0.35 + Math.sin(realT * 4.0) * 0.08, playerPos.z);
+    objArrowGroup.position.set(playerPos.x, playerPos.y + 0.65 + Math.sin(realT * 4.0) * 0.1, playerPos.z);
     const desiredYaw = Math.atan2(arrowTarget.x - playerPos.x, arrowTarget.z - playerPos.z);
     let diff = desiredYaw - objArrowYaw;
     while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
@@ -2421,7 +3115,10 @@ function animate() {
   if (inBossFight) {
     updateActiveBossAI(activeBoss, dt, t, playerPos);
     ui.setBossBar({ name: activeBoss.name, hp: activeBoss.hp, maxHp: activeBoss.maxHp, phaseHint: activeBoss.phaseHint, vulnerable: activeBoss.aiState === 'tired' });
-  } else ui.setBossBar(null);
+  } else {
+    ui.setBossBar(null);
+    ui.setBossWarning(null);
+  }
 
   // --- ALL-BIOME MOBS AI ---
   mobs.forEach((m) => {
@@ -2449,7 +3146,7 @@ function animate() {
 
     if (m.knockVel.lengthSq() > 0.05) {
       const knx = m.group.position.x + m.knockVel.x * dt, knz = m.group.position.z + m.knockVel.z * dt;
-      if (!world.colliders.some((c) => Math.hypot(knx - c.x, knz - c.z) < c.r + 0.5)) {
+      if (!hitsCollider(knx, knz, 0.5)) {
         m.group.position.x = knx; m.group.position.z = knz; m.group.position.y = getWalkableY(knx, knz);
       }
       m.knockVel.multiplyScalar(Math.exp(-9 * dt));
@@ -2470,7 +3167,7 @@ function animate() {
         if (dist > 2.2) {
           const dx = (playerPos.x - m.group.position.x) / dist, dz = (playerPos.z - m.group.position.z) / dist;
           const nx = m.group.position.x + dx * m.speed * slowMult * dt, nz = m.group.position.z + dz * m.speed * slowMult * dt;
-          if (!isInWater(nx, nz) && !world.colliders.some((c) => Math.hypot(nx - c.x, nz - c.z) < c.r + 0.45)) {
+          if (!isInWater(nx, nz) && !hitsCollider(nx, nz, 0.45)) {
             m.group.position.set(nx, getWalkableY(nx, nz), nz);
           } else {
             const sx = m.group.position.x - dz * m.speed * slowMult * dt, sz = m.group.position.z + dx * m.speed * slowMult * dt;
@@ -2497,7 +3194,7 @@ function animate() {
   });
 
   // --- PLAYER ARROWS / CROSSBOW BOLTS ---
-  const hostiles = getAllHostiles();
+  const shootables = getAllShootableTargets();
   for (let i = 0; i < arrowPool.length; i++) {
     const a = arrowPool[i];
     if (!a.active) continue;
@@ -2510,9 +3207,10 @@ function animate() {
       a.mesh.rotation.y = Math.atan2(a.vel.x, a.vel.z);
     }
     a.mesh.position.addScaledVector(a.vel, dt);
-    for (let j = 0; j < hostiles.length; j++) {
-      const h = hostiles[j];
-      if (Math.hypot(a.mesh.position.x - h.group.position.x, a.mesh.position.z - h.group.position.z) < (h.isBoss ? 1.9 : 1.25)) {
+    for (let j = 0; j < shootables.length; j++) {
+      const h = shootables[j];
+      const hitRad = h.isTrialTarget ? 1.65 : h.id === 'volcanic' ? 2.4 : h.isBoss ? 1.9 : 1.25;
+      if (Math.hypot(a.mesh.position.x - h.group.position.x, a.mesh.position.z - h.group.position.z) < hitRad) {
         damageEnemy(h, a.dmg, playerPos, a.dmg >= 30);
         spawnParticles(a.mesh.position, a.hex, 8, { spread: 6, upRand: 3 });
         a.active = false; a.mesh.visible = false; break;
@@ -2592,9 +3290,9 @@ function animate() {
   // Smooth Camera Follow + Bow Tension Zoom
   shake = Math.max(0, shake - rawDt * 2.5);
   const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
-  const inArena = isInTempleArena(playerPos.x, playerPos.z);
   const bowZoom = isChargingRanged ? -bowCharge * 4.4 : 0;
-  const zoomOut = (isMounted ? 3.5 + (horse.speed / 18.2) * 3.2 : inArena ? -2.2 : 0) + bowZoom;
+  const bossZoom = inBossFight && activeBoss.id === 'volcanic' ? 2.4 : 0;
+  const zoomOut = (isMounted ? 3.5 + (horse.speed / 18.2) * 3.2 : inArena ? -2.2 : 0) + bowZoom + bossZoom;
 
   camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerPos.x + sx, 1 - Math.exp(-7 * rawDt));
   camera.position.y = THREE.MathUtils.lerp(camera.position.y, playerPos.y + 18.5 + zoomOut * 0.72 + sy, 1 - Math.exp(-7 * rawDt));
@@ -2609,6 +3307,7 @@ function animate() {
   uiTimer += rawDt;
   if (uiTimer >= 0.1) {
     uiTimer = 0;
+    if (postQuestStage === 2 && raceActive) updatePostRelicObjective();
     const ctx = getCurrentInteractContext();
     ui.setInteract(ctx ? ctx.label : null);
     ui.updateArea(getAreaInfo(playerPos.x, playerPos.z), inBossFight);

@@ -49,6 +49,19 @@ export const RELIC_SPOTS = [
   { id: 'relic_swamp',   name: 'Fenlight Lantern',  pos: new THREE.Vector3(-66, 0, 62),  hex: 0x77ffcc },
   { id: 'relic_desert',  name: 'Sunstone Seal',     pos: new THREE.Vector3(78, 0, -2),   hex: 0xffcc44 },
 ];
+export const SNOW_DRIFTS = [
+  [-75, -69], [-61, -55], [-46, -54], [-66, -42], [-48, -32], [-78, -62],
+];
+
+export function isInDeepSnow(x, z) {
+  if (isInTempleArena(x, z)) return false;
+  for (let i = 0; i < SNOW_DRIFTS.length; i++) {
+    const dx = (x - SNOW_DRIFTS[i][0]) / 3.9;
+    const dz = (z - SNOW_DRIFTS[i][1]) / 2.7;
+    if (dx * dx + dz * dz < 1.0) return true;
+  }
+  return false;
+}
 
 function smoothstep(edge0, edge1, x) {
   const t = THREE.MathUtils.clamp((x - edge0) / (edge1 - edge0), 0, 1);
@@ -174,7 +187,7 @@ export function getGroundY(x, z) {
   if (Math.hypot(x - DESERT_TEMPLE_POS.x, z - DESERT_TEMPLE_POS.z) < 17) return 0.2;
   if (Math.hypot(x - SNOW_MONUMENT_POS.x, z - SNOW_MONUMENT_POS.z) < 15) return 0.2;
   if (Math.hypot(x - JUNGLE_RUINS_POS.x, z - JUNGLE_RUINS_POS.z) < 14) return 0.1;
-  if (Math.hypot(x - CALDERA_POS.x, z - CALDERA_POS.z) < 16) return 0.15;
+  if (Math.hypot(x - CALDERA_POS.x, z - CALDERA_POS.z) < 20.5) return 0.15;
 
   const b = getBiomeWeights(x, z);
   const meadowHill = Math.max(0, (Math.sin(x * 0.065) * Math.cos(z * 0.065) + 0.4) * 1.4);
@@ -192,7 +205,7 @@ export function getGroundY(x, z) {
   const fCairn = smoothstep(13, 23, Math.hypot(x - SNOW_MONUMENT_POS.x, z - SNOW_MONUMENT_POS.z));
   const fShelter = smoothstep(11, 20, Math.hypot(x - SHELTER_POS.x, z - SHELTER_POS.z));
   const fJRuins = smoothstep(12, 22, Math.hypot(x - JUNGLE_RUINS_POS.x, z - JUNGLE_RUINS_POS.z));
-  const fCaldera = smoothstep(14, 24, Math.hypot(x - CALDERA_POS.x, z - CALDERA_POS.z));
+  const fCaldera = smoothstep(19, 29, Math.hypot(x - CALDERA_POS.x, z - CALDERA_POS.z));
   return h * fWater * fTemple * fCairn * fShelter * fJRuins * fCaldera;
 }
 
@@ -822,27 +835,39 @@ export function buildWorld(scene) {
   // =========================================================
   // 8. LANDMARKS & BIOME ATMOSPHERE DETAILS
   // =========================================================
-  // NE BIOME: ASHEN CALDERA GEYSER + GLOWING LAVA FISSURES (Scorching Volcanic Feel)
-  const calderaGroup = new THREE.Group(); calderaGroup.position.set(CALDERA_POS.x, 0.15, CALDERA_POS.z);
-  const lavaPool = new THREE.Mesh(new THREE.CircleGeometry(7.2, 28), lavaMat);
-  lavaPool.rotation.x = -Math.PI / 2; lavaPool.position.y = 0.08;
-  const geyserColumn = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.1, 2.2, 11.5, 10, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0xff7722, transparent: true, opacity: 0.72, side: THREE.DoubleSide })
-  );
-  geyserColumn.position.y = 5.8;
-  calderaGroup.add(lavaPool, geyserColumn);
-  for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * Math.PI * 2;
-    const sp = new THREE.Mesh(new THREE.ConeGeometry(1.3, 4.5 + (i % 3) * 1.8, 5), basaltMat);
-    sp.position.set(Math.cos(ang) * 8.4, 2.2, Math.sin(ang) * 8.4);
-    sp.rotation.z = Math.cos(ang) * -0.22;
-    calderaGroup.add(sp);
-    colliders.push({ x: CALDERA_POS.x + Math.cos(ang) * 8.4, z: CALDERA_POS.z + Math.sin(ang) * 8.4, r: 1.4 });
-  }
-  scene.add(calderaGroup);
-  colliders.push({ x: CALDERA_POS.x, z: CALDERA_POS.z, r: 6.4 });
-  registerLight(CALDERA_POS.x, 6.0, CALDERA_POS.z, 0xff5511, 38, 30);
+  // NE BIOME: ASHEN CALDERA CRUCIBLE (Spacious Final Boss Arena + North-Rim Magma Geyser)
+const calderaGroup = new THREE.Group(); calderaGroup.position.set(CALDERA_POS.x, 0.15, CALDERA_POS.z);
+const crucibleFloor = new THREE.Mesh(
+  new THREE.CircleGeometry(15.2, 32),
+  new THREE.MeshStandardMaterial({ map: createAsciiRockTexture(), color: 0x261c20, roughness: 0.92 })
+);
+crucibleFloor.rotation.x = -Math.PI / 2; crucibleFloor.position.y = 0.05; crucibleFloor.receiveShadow = true;
+const crucibleRing = new THREE.Mesh(new THREE.RingGeometry(14.9, 16.4, 36), lavaMat);
+crucibleRing.rotation.x = -Math.PI / 2; crucibleRing.position.y = 0.07;
+
+// Roaring Magma Geyser sits dramatically at the north rim behind the Final Boss
+const lavaPool = new THREE.Mesh(new THREE.CircleGeometry(4.8, 24), lavaMat);
+lavaPool.rotation.x = -Math.PI / 2; lavaPool.position.set(0, 0.09, -15.4);
+const geyserColumn = new THREE.Mesh(
+  new THREE.CylinderGeometry(1.0, 2.0, 12.5, 10, 1, true),
+  new THREE.MeshBasicMaterial({ color: 0xff7722, transparent: true, opacity: 0.76, side: THREE.DoubleSide })
+);
+geyserColumn.position.set(0, 6.2, -15.4);
+calderaGroup.add(crucibleFloor, crucibleRing, lavaPool, geyserColumn);
+
+// Outer basalt spires framing the arena (leaving a wide southern entry gap)
+for (let i = 0; i < 10; i++) {
+  const ang = (i / 10) * Math.PI * 2;
+  if (Math.sin(ang) > 0.68 && Math.abs(Math.cos(ang)) < 0.55) continue;
+  const sx = Math.cos(ang) * 17.6, sz = Math.sin(ang) * 17.6;
+  const sp = new THREE.Mesh(new THREE.ConeGeometry(1.45, 5.2 + (i % 3) * 2.0, 5), basaltMat);
+  sp.position.set(sx, 2.5, sz); sp.rotation.z = Math.cos(ang) * -0.2;
+  calderaGroup.add(sp);
+  colliders.push({ x: CALDERA_POS.x + sx, z: CALDERA_POS.z + sz, r: 1.45 });
+}
+scene.add(calderaGroup);
+colliders.push({ x: CALDERA_POS.x, z: CALDERA_POS.z - 15.4, r: 4.5 });
+registerLight(CALDERA_POS.x, 7.0, CALDERA_POS.z - 12, 0xff5511, 40, 34);
 
   // Glowing Lava Fissure Veins scattered across the Volcanic Caldera
   [[48, -46, 0.5], [56, -70, -0.4], [76, -48, 0.9], [72, -68, 0.2], [44, -60, -0.8]].forEach(([fx, fz, rot]) => {
@@ -942,7 +967,7 @@ export function buildWorld(scene) {
   const dais = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 8.0, 0.65, 12), frostStoneMat); dais.position.y = 0.32;
   const altar = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.5, 1.2, 6), frostStoneMat); altar.position.y = 1.1;
   const iceShard = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), frostRuneMat); iceShard.position.y = 2.9;
-  sanctum.add(dais, altar, iceShard); animatedFlames.push({ mesh: iceShard, phase: 5.5 });
+  sanctum.add(dais, altar, iceShard); colliders.push({ x: SNOW_MONUMENT_POS.x, z: SNOW_MONUMENT_POS.z, r: 1.55 }); animatedFlames.push({ mesh: iceShard, phase: 5.5 });
   registerLight(SNOW_MONUMENT_POS.x, 3.6, SNOW_MONUMENT_POS.z, 0x77ddff, 30, 26);
   for (let i = 0; i < 7; i++) {
     const ang = (i / 7) * Math.PI * 2, rx = Math.cos(ang) * 9.0, rz = Math.sin(ang) * 9.0, h = 4.2 + (i % 3) * 1.4;
@@ -958,10 +983,13 @@ export function buildWorld(scene) {
   const snowDriftMat = new THREE.MeshStandardMaterial({ color: 0xcbe0ed, roughness: 0.85, flatShading: true });
   const frozenPond = new THREE.Mesh(new THREE.CircleGeometry(5.5, 20), new THREE.MeshStandardMaterial({ color: 0x7cb8d9, roughness: 0.14, metalness: 0.45 }));
   frozenPond.rotation.x = -Math.PI / 2; frozenPond.position.set(-76, 0.18, -50); scene.add(frozenPond);
-  [[-75, -69], [-61, -55], [-46, -54], [-66, -42], [-48, -32], [-78, -62]].forEach(([dx, dz]) => {
+  SNOW_DRIFTS.forEach(([dx, dz]) => {
     const drift = new THREE.Mesh(new THREE.SphereGeometry(2.6, 8, 6), snowDriftMat);
-    drift.scale.set(1.6, 0.34, 1.1); drift.position.set(dx, getGroundY(dx, dz) + 0.1, dz); scene.add(drift);
+    drift.scale.set(1.5, 0.14, 1.05);
+    drift.position.set(dx, getGroundY(dx, dz) - 0.04, dz);
+    scene.add(drift);
   });
+  
   [[-75, -68], [-62, -57], [-43, -48], [-32, -48]].forEach(([cx, cz]) => {
     const cairn = new THREE.Group();
     const base = new THREE.Mesh(new THREE.DodecahedronGeometry(0.65, 0), frostStoneMat); base.position.y = 0.45;
@@ -1076,7 +1104,7 @@ export function buildWorld(scene) {
    if (Math.hypot(px - SHELTER_POS.x, pz - SHELTER_POS.z) < 12) continue;
    if (Math.hypot(px - SNOW_SPAWN.x, pz - SNOW_SPAWN.z) < 9) continue;
    if (Math.hypot(px - JUNGLE_RUINS_POS.x, pz - JUNGLE_RUINS_POS.z) < 14) continue;
-   if (Math.hypot(px - CALDERA_POS.x, pz - CALDERA_POS.z) < 16) continue;
+   if (Math.hypot(px - CALDERA_POS.x, pz - CALDERA_POS.z) < 22) continue;
 
    const b = getBiomeWeights(px, pz), py = getGroundY(px, pz);
    let obj = null, colR = 1.0;

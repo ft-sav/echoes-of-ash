@@ -15,11 +15,21 @@ export function createGameUI(drawStaticMinimap, { onSelectWeapon, onBuyItem, onC
       position: fixed; inset: 0; pointer-events: none; z-index: 15;
       opacity: 0; transition: opacity 1.1s ease, box-shadow 1.1s ease;
     }
-    #biome-atmo.caldera { opacity: 1; box-shadow: inset 0 0 130px 24px rgba(255, 78, 22, 0.38); }
-    #biome-atmo.swamp   { opacity: 1; box-shadow: inset 0 0 120px 22px rgba(68, 175, 92, 0.32); }
-    #biome-atmo.snow    { opacity: 1; box-shadow: inset 0 0 110px 18px rgba(155, 220, 255, 0.24); }
-    #biome-atmo.desert  { opacity: 1; box-shadow: inset 0 0 120px 20px rgba(215, 148, 52, 0.28); }
-    #biome-atmo.jungle  { opacity: 1; box-shadow: inset 0 0 115px 18px rgba(28, 130, 72, 0.24); }
+    #biome-atmo.caldera   { opacity: 1; box-shadow: inset 0 0 130px 24px rgba(255, 78, 22, 0.38); }
+    #biome-atmo.swamp     { opacity: 1; box-shadow: inset 0 0 120px 22px rgba(68, 175, 92, 0.32); }
+    #biome-atmo.snow      { opacity: 1; box-shadow: inset 0 0 110px 18px rgba(155, 220, 255, 0.24); }
+    #biome-atmo.desert    { opacity: 1; box-shadow: inset 0 0 120px 20px rgba(215, 148, 52, 0.28); }
+    #biome-atmo.jungle    { opacity: 1; box-shadow: inset 0 0 115px 18px rgba(28, 130, 72, 0.24); }
+    #biome-atmo.deep-snow { opacity: 1; box-shadow: inset 0 0 140px 34px rgba(185, 236, 255, 0.44); }
+
+    #boss-warning {
+      display: none; margin-top: 6px; padding: 5px 14px;
+      background: rgba(16, 6, 6, 0.92); border: 1px solid rgba(255, 95, 50, 0.8);
+      font-family: 'Cinzel', Georgia, serif; font-size: 11.5px; font-weight: 700;
+      letter-spacing: 1px; color: #ff8a5c; text-transform: uppercase;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.85);
+    }
+    #boss-warning.safe { border-color: rgba(102, 255, 195, 0.82); color: #66ffbb; }
 
     #damage-vignette {
       position: fixed; inset: 0; pointer-events: none; z-index: 18; opacity: 0;
@@ -35,25 +45,15 @@ export function createGameUI(drawStaticMinimap, { onSelectWeapon, onBuyItem, onC
     }
     #tension-vignette.maxed { box-shadow: inset 0 0 125px 34px rgba(255, 208, 102, 0.75); }
 
-    /* Cinematic 5.5s Biome & Boss Loading Showcase Overlay */
+    /* Loading Overlay (Kept Hidden — Plain Black Boot Screen Used Instead) */
     #loading-screen {
       position: fixed; inset: 0; z-index: 75;
-      display: flex; flex-direction: column; justify-content: space-between;
+      display: none; flex-direction: column; justify-content: space-between;
       padding: 5.5vh 6vw 5.5vh 6vw;
       background: linear-gradient(180deg, rgba(4, 8, 12, 0.72) 0%, rgba(4, 8, 12, 0.08) 42%, rgba(4, 8, 12, 0.14) 64%, rgba(4, 8, 12, 0.92) 100%);
-      pointer-events: auto; transition: opacity 0.65s ease, visibility 0.65s ease;
+      pointer-events: none; transition: opacity 0.65s ease, visibility 0.65s ease;
     }
     #loading-screen.done { opacity: 0; visibility: hidden; pointer-events: none; }
-    #load-top { display: flex; justify-content: space-between; align-items: baseline; }
-    #load-brand { font-family: 'Cinzel', Georgia, serif; font-size: clamp(20px, 2.4vw, 30px); font-weight: 800; letter-spacing: 3px; color: #e8eff6; text-shadow: 0 3px 14px #000; }
-    #load-skip { font-family: 'Cinzel', Georgia, serif; font-size: 11px; letter-spacing: 1.5px; color: #8da8bc; opacity: 0; transition: opacity 0.4s ease; }
-    #load-skip.ready { opacity: 0.9; }
-    #load-bottom { max-width: 680px; }
-    #load-kicker { font-family: 'Cinzel', Georgia, serif; font-size: 11px; letter-spacing: 2.5px; color: #77ffee; text-transform: uppercase; margin-bottom: 4px; text-shadow: 0 2px 8px #000; }
-    #load-slide-title { font-family: 'Cinzel', Georgia, serif; font-size: clamp(24px, 3vw, 36px); font-weight: 800; color: #f6d58b; text-shadow: 0 3px 16px #000; }
-    #load-slide-desc { font-size: 17px; color: #d5e2ec; margin-top: 4px; margin-bottom: 16px; text-shadow: 0 2px 10px #000; }
-    #load-bar-track { width: min(520px, 84vw); height: 6px; background: rgba(12, 20, 28, 0.85); border: 1px solid rgba(150, 195, 220, 0.35); overflow: hidden; }
-    #load-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #5ef2cc, #f5c97a); transition: width 0.08s linear; }
 
     /* Area Banner & Boss Bar */
     #area-banner {
@@ -72,7 +72,7 @@ export function createGameUI(drawStaticMinimap, { onSelectWeapon, onBuyItem, onC
     #top-boss-fill { position: absolute; inset: 0 auto 0 0; width: 100%; background: linear-gradient(90deg, #b82c22, #ff6c2b); transition: width 0.12s ease-out; }
     #top-boss-phase { font-size: 13px; margin-top: 5px; letter-spacing: 0.5px; color: #ffcf87; text-transform: uppercase; font-weight: 600; }
 
-    /* Left-Center Objective Panel (High Contrast Dark Backdrop for Snow Readability) */
+    /* Left-Center Objective Panel */
     #story-banner {
       position: fixed; top: 50%; left: 22px; transform: translateY(-50%); max-width: 295px;
       background: linear-gradient(90deg, rgba(5, 9, 14, 0.9), rgba(5, 9, 14, 0.52));
@@ -84,7 +84,7 @@ export function createGameUI(drawStaticMinimap, { onSelectWeapon, onBuyItem, onC
     #story-banner b { font-family: 'Cinzel', Georgia, serif; display: block; font-size: 14px; color: #f5c97a; margin-bottom: 4px; }
     #story-banner .obj-sub { margin-top: 6px; padding-top: 5px; border-top: 1px solid rgba(150, 190, 210, 0.25); color: #77ffee; font-size: 13.5px; }
 
-    /* New-Player Readable Combat Hint Card (Appears clearly on Snow/Anywhere) */
+    /* Readable Combat Hint Card */
     #tutorial-hint {
       position: fixed; bottom: 156px; left: 50%; transform: translateX(-50%);
       max-width: 540px; width: 88%;
@@ -117,7 +117,7 @@ export function createGameUI(drawStaticMinimap, { onSelectWeapon, onBuyItem, onC
     }
     #lock-reticle::after { content: ''; position: absolute; inset: 12px; background: #ffcf66; border-radius: 50%; }
 
-    /* Snow-Proof Bottom-Left Status Strip with Dark Frosted Backing */
+    /* Snow-Proof Bottom-Left Status Strip */
     #status-strip {
       position: fixed; bottom: 14px; left: 16px;
       display: flex; flex-direction: column; gap: 6px;
@@ -244,11 +244,22 @@ export function createGameUI(drawStaticMinimap, { onSelectWeapon, onBuyItem, onC
   `;
   document.head.appendChild(style);
 
-  // Loading Screen lives outside #game-ui so it renders cleanly over the 3D showcase before the menu
   const loadEl = document.createElement('div');
-loadEl.id = 'loading-screen';
-loadEl.className = 'done';
-loadEl.style.display = 'none';
+  loadEl.id = 'loading-screen';
+  loadEl.className = 'done';
+  loadEl.style.display = 'none';
+  loadEl.innerHTML = `
+    <div id="load-top">
+      <div id="load-brand">ECHOES OF ASH</div>
+      <div id="load-skip">[ CLICK TO SKIP ]</div>
+    </div>
+    <div id="load-bottom">
+      <div id="load-kicker">ENTERING THE VALLEY</div>
+      <div id="load-slide-title">SHIVERPEAK SANCTUM</div>
+      <div id="load-slide-desc">The Frostbound Sovereign guards the frozen northern highlands.</div>
+      <div id="load-bar-track"><div id="load-bar-fill"></div></div>
+    </div>
+  `;
   document.body.appendChild(loadEl);
 
   const loadKicker = loadEl.querySelector('#load-kicker');
@@ -265,7 +276,7 @@ loadEl.style.display = 'none';
     <div id="damage-vignette"></div>
     <div id="tension-vignette"></div>
     <div id="area-banner"><div id="area-name"></div><div id="area-line"></div><div id="area-sub"></div></div>
-    <div id="top-boss-bar"><div id="top-boss-name"></div><div id="top-boss-track"><div id="top-boss-chip"></div><div id="top-boss-fill"></div></div><div id="top-boss-phase"></div></div>
+    <div id="top-boss-bar"><div id="top-boss-name"></div><div id="top-boss-track"><div id="top-boss-chip"></div><div id="top-boss-fill"></div></div><div id="top-boss-phase"></div><div id="boss-warning"></div></div>
     <div id="story-banner"></div>
     <div id="lock-reticle"></div>
     <div id="tutorial-hint"><div class="th-tag" id="th-tag">COMBAT HINT</div><div class="th-body" id="th-body"></div></div>
@@ -343,6 +354,7 @@ loadEl.style.display = 'none';
   const topBossFill = root.querySelector('#top-boss-fill');
   const topBossChip = root.querySelector('#top-boss-chip');
   const topBossPhase = root.querySelector('#top-boss-phase');
+  const bossWarningEl = root.querySelector('#boss-warning');
   const storyBanner = root.querySelector('#story-banner');
   const tutHintEl = root.querySelector('#tutorial-hint');
   const thTag = root.querySelector('#th-tag');
@@ -382,7 +394,6 @@ loadEl.style.display = 'none';
   const creditsCard = root.querySelector('#credits-card');
   const creditsStats = root.querySelector('#credits-stats');
 
-  // Loading Showcase Controls
   let skipLoadingCb = null;
   loadEl.addEventListener('click', () => { if (skipLoadingCb) skipLoadingCb(); });
   function updateLoadingScreen({ kicker, title, desc, pct, canSkip }) {
@@ -392,10 +403,12 @@ loadEl.style.display = 'none';
     loadFill.style.width = `${Math.min(100, pct * 100).toFixed(1)}%`;
     loadSkip.classList.toggle('ready', Boolean(canSkip));
   }
-  function hideLoadingScreen() { loadEl.classList.add('done'); }
+  function hideLoadingScreen() {
+    loadEl.classList.add('done');
+    loadEl.style.display = 'none';
+  }
   function setLoadingSkipHandler(cb) { skipLoadingCb = cb; }
 
-  // Biome Atmosphere Edge Effect (0% GPU/CPU cost)
   let currentAtmo = '';
   function setBiomeAtmosphere(name) {
     if (name === currentAtmo) return;
@@ -403,7 +416,6 @@ loadEl.style.display = 'none';
     biomeAtmoEl.className = name || '';
   }
 
-  // Readable New-Player Combat Hint Banner
   let tutTimer = 0;
   function showTutorialHint(tag, htmlBody, duration = 9.0) {
     thTag.textContent = tag;
@@ -414,28 +426,44 @@ loadEl.style.display = 'none';
   function hideTutorialHint() { tutTimer = 0; tutHintEl.style.display = 'none'; }
 
   const floatPool = Array.from({ length: 20 }, () => {
-    const el = document.createElement('div'); el.className = 'float-num'; root.appendChild(el);
+    const el = document.createElement('div');
+    el.className = 'float-num';
+    root.appendChild(el);
     return { el, active: false, worldPos: new THREE.Vector3(), life: 0, maxLife: 0.8, rise: 0 };
   });
   let floatCursor = 0;
   const _proj = new THREE.Vector3();
 
   function spawnFloatText(pos, text, color = '#ffe066', big = false) {
-    const slot = floatPool[floatCursor]; floatCursor = (floatCursor + 1) % floatPool.length;
-    slot.active = true; slot.worldPos.set(pos.x + (Math.random() - 0.5) * 0.6, pos.y + 2.1, pos.z);
-    slot.life = slot.maxLife = 0.85; slot.rise = 0;
-    slot.el.textContent = text; slot.el.style.color = color;
-    slot.el.style.fontSize = big ? '18px' : '14px'; slot.el.style.display = 'block';
+    const slot = floatPool[floatCursor];
+    floatCursor = (floatCursor + 1) % floatPool.length;
+    slot.active = true;
+    slot.worldPos.set(pos.x + (Math.random() - 0.5) * 0.6, pos.y + 2.1, pos.z);
+    slot.life = slot.maxLife = 0.85;
+    slot.rise = 0;
+    slot.el.textContent = text;
+    slot.el.style.color = color;
+    slot.el.style.fontSize = big ? '18px' : '14px';
+    slot.el.style.display = 'block';
   }
 
   function updateFloatTexts(dt, camera) {
     const w = window.innerWidth, h = window.innerHeight;
     for (let i = 0; i < floatPool.length; i++) {
-      const f = floatPool[i]; if (!f.active) continue;
-      f.life -= dt; if (f.life <= 0) { f.active = false; f.el.style.display = 'none'; continue; }
+      const f = floatPool[i];
+      if (!f.active) continue;
+      f.life -= dt;
+      if (f.life <= 0) {
+        f.active = false;
+        f.el.style.display = 'none';
+        continue;
+      }
       f.rise += dt * 1.45;
       _proj.set(f.worldPos.x, f.worldPos.y + f.rise, f.worldPos.z).project(camera);
-      if (_proj.z > 1) { f.el.style.display = 'none'; continue; }
+      if (_proj.z > 1) {
+        f.el.style.display = 'none';
+        continue;
+      }
       f.el.style.display = 'block';
       f.el.style.opacity = Math.min(1, (f.life / f.maxLife) * 1.4).toFixed(2);
       f.el.style.transform = `translate(${Math.round((_proj.x * 0.5 + 0.5) * w)}px, ${Math.round((-_proj.y * 0.5 + 0.5) * h)}px) translate(-50%, -50%)`;
@@ -450,22 +478,30 @@ loadEl.style.display = 'none';
         lockReticle.style.left = `${Math.round((_proj.x * 0.5 + 0.5) * window.innerWidth)}px`;
         lockReticle.style.top = `${Math.round((-_proj.y * 0.5 + 0.5) * window.innerHeight)}px`;
         lockReticle.style.transform = `translate(-50%, -50%) scale(${(1.25 - Math.min(1, chargeRatio) * 0.4).toFixed(2)})`;
-      } else lockReticle.style.display = 'none';
-    } else lockReticle.style.display = 'none';
+      } else {
+        lockReticle.style.display = 'none';
+      }
+    } else {
+      lockReticle.style.display = 'none';
+    }
     tensionVig.style.opacity = chargeRatio > 0 ? Math.min(0.9, chargeRatio * 0.85).toFixed(2) : '0';
     tensionVig.classList.toggle('maxed', chargeRatio >= 0.96);
   }
 
   let showcaseOpen = false, showcaseDismissCb = null;
   function openShowcase(title, desc, onDismiss) {
-    showcaseOpen = true; showcaseDismissCb = onDismiss || null;
-    scTitle.textContent = title; scDesc.textContent = desc;
+    showcaseOpen = true;
+    showcaseDismissCb = onDismiss || null;
+    scTitle.textContent = title;
+    scDesc.textContent = desc;
     showcaseOverlay.classList.add('open');
   }
   function closeShowcase() {
     if (!showcaseOpen) return;
-    showcaseOpen = false; showcaseOverlay.classList.remove('open');
-    const cb = showcaseDismissCb; showcaseDismissCb = null;
+    showcaseOpen = false;
+    showcaseOverlay.classList.remove('open');
+    const cb = showcaseDismissCb;
+    showcaseDismissCb = null;
     if (cb) cb();
   }
   showcaseOverlay.addEventListener('click', (e) => { e.stopPropagation(); closeShowcase(); });
@@ -478,32 +514,48 @@ loadEl.style.display = 'none';
 
   let wheelOpen = false, hoveredWeaponId = null;
   function openWeaponWheel(weaponsList, currentId) {
-    wheelOpen = true; hoveredWeaponId = currentId;
+    wheelOpen = true;
+    hoveredWeaponId = currentId;
     wwRing.querySelectorAll('.ww-slot').forEach((n) => n.remove());
     const count = weaponsList.length;
-    if (count === 0) { wwCenterName.textContent = 'UNARMED'; wwCenterDesc.textContent = 'Find weapons first'; }
-    else {
+    if (count === 0) {
+      wwCenterName.textContent = 'UNARMED';
+      wwCenterDesc.textContent = 'Find weapons first';
+    } else {
       weaponsList.forEach((w, idx) => {
         const ang = (idx / count) * Math.PI * 2 - Math.PI / 2;
-        const btn = document.createElement('button'); btn.type = 'button';
+        const btn = document.createElement('button');
+        btn.type = 'button';
         btn.className = `ww-slot${w.id === currentId ? ' active' : ''}`;
-        btn.style.left = `${160 + Math.cos(ang) * 116}px`; btn.style.top = `${160 + Math.sin(ang) * 116}px`;
+        btn.style.left = `${160 + Math.cos(ang) * 116}px`;
+        btn.style.top = `${160 + Math.sin(ang) * 116}px`;
         btn.innerHTML = `${w.short}<small>${w.tag}</small>`;
-        btn.addEventListener('mouseenter', () => { hoveredWeaponId = w.id; wwCenterName.textContent = w.name; wwCenterDesc.textContent = w.desc; });
-        btn.addEventListener('click', (e) => { e.stopPropagation(); onSelectWeapon(w.id); closeWeaponWheel(false); });
+        btn.addEventListener('mouseenter', () => {
+          hoveredWeaponId = w.id;
+          wwCenterName.textContent = w.name;
+          wwCenterDesc.textContent = w.desc;
+        });
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          onSelectWeapon(w.id);
+          closeWeaponWheel(false);
+        });
         wwRing.appendChild(btn);
-        if (w.id === currentId) { wwCenterName.textContent = w.name; wwCenterDesc.textContent = w.desc; }
+        if (w.id === currentId) {
+          wwCenterName.textContent = w.name;
+          wwCenterDesc.textContent = w.desc;
+        }
       });
     }
     wwOverlay.classList.add('open');
   }
   function closeWeaponWheel(commitHovered = true) {
     if (!wheelOpen) return;
-    wheelOpen = false; wwOverlay.classList.remove('open');
+    wheelOpen = false;
+    wwOverlay.classList.remove('open');
     if (commitHovered && hoveredWeaponId) onSelectWeapon(hoveredWeaponId);
   }
 
-  // Reusable Multi-Vendor Shop & Side-Quest Modal
   let shopOpen = false;
   function openShop(coins, items, title = 'ASHENBROOK BLACKSMITH') {
     shopOpen = true;
@@ -511,46 +563,76 @@ loadEl.style.display = 'none';
     shopCoins.textContent = `${coins} COINS`;
     shopItemsEl.innerHTML = '';
     items.forEach((it) => {
-      const row = document.createElement('div'); row.className = 'shop-row';
+      const row = document.createElement('div');
+      row.className = 'shop-row';
       const isQuest = Boolean(it.isQuest);
       const disabled = Boolean(it.disabled) || (!isQuest && (it.owned || coins < it.cost));
       const label = it.btnLabel || (it.owned ? 'OWNED' : `${it.cost} COINS`);
       row.innerHTML = `<div class="shop-info"><b>${it.name}</b><small>${it.desc}</small></div><button class="shop-btn${isQuest ? ' quest-btn' : ''}" type="button" ${disabled ? 'disabled' : ''}>${label}</button>`;
-      row.querySelector('.shop-btn').addEventListener('click', (e) => { e.stopPropagation(); onBuyItem(it.id); });
+      row.querySelector('.shop-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        onBuyItem(it.id);
+      });
       shopItemsEl.appendChild(row);
     });
     shopOverlay.classList.add('open');
   }
-  function closeShop() { if (!shopOpen) return; shopOpen = false; shopOverlay.classList.remove('open'); onCloseShop(); }
+  function closeShop() {
+    if (!shopOpen) return;
+    shopOpen = false;
+    shopOverlay.classList.remove('open');
+    onCloseShop();
+  }
   root.querySelector('#shop-close').addEventListener('click', (e) => { e.stopPropagation(); closeShop(); });
 
   let creditsActive = false, creditsCanClick = false;
   function playEndingCredits(statsText) {
-    creditsActive = true; creditsCanClick = false;
+    creditsActive = true;
+    creditsCanClick = false;
     creditsStats.innerHTML = `<span>YOUR JOURNEY</span>${statsText}`;
-    creditsCard.classList.remove('show'); tvEnding.classList.remove('shutoff'); tvEnding.classList.add('active');
-    void tvEnding.offsetWidth; tvEnding.classList.add('shutoff');
-    setTimeout(() => { creditsCard.classList.add('show'); creditsCanClick = true; }, 850);
+    creditsCard.classList.remove('show');
+    tvEnding.classList.remove('shutoff');
+    tvEnding.classList.add('active');
+    void tvEnding.offsetWidth;
+    tvEnding.classList.add('shutoff');
+    setTimeout(() => {
+      creditsCard.classList.add('show');
+      creditsCanClick = true;
+    }, 850);
   }
   tvEnding.addEventListener('click', () => {
     if (!creditsActive || !creditsCanClick) return;
-    creditsActive = false; tvEnding.classList.remove('active', 'shutoff'); creditsCard.classList.remove('show');
+    creditsActive = false;
+    tvEnding.classList.remove('active', 'shutoff');
+    creditsCard.classList.remove('show');
     onCreditsDone();
   });
 
   function triggerDamageUI() {
-    dmgVig.classList.add('flash'); setTimeout(() => dmgVig.classList.remove('flash'), 80);
-    hpOuter.classList.remove('shake'); void hpOuter.offsetWidth; hpOuter.classList.add('shake');
-    hpFlash.classList.add('pop'); setTimeout(() => hpFlash.classList.remove('pop'), 65);
+    dmgVig.classList.add('flash');
+    setTimeout(() => dmgVig.classList.remove('flash'), 80);
+    hpOuter.classList.remove('shake');
+    void hpOuter.offsetWidth;
+    hpOuter.classList.add('shake');
+    hpFlash.classList.add('pop');
+    setTimeout(() => hpFlash.classList.remove('pop'), 65);
   }
-  function triggerHealFlash() { hpFlash.classList.add('pop'); setTimeout(() => hpFlash.classList.remove('pop'), 90); }
+  function triggerHealFlash() {
+    hpFlash.classList.add('pop');
+    setTimeout(() => hpFlash.classList.remove('pop'), 90);
+  }
 
   const BASE_SIZE = 360, MINI_SIZE = 176;
-  const staticMap = document.createElement('canvas'); staticMap.width = BASE_SIZE; staticMap.height = BASE_SIZE;
+  const staticMap = document.createElement('canvas');
+  staticMap.width = BASE_SIZE;
+  staticMap.height = BASE_SIZE;
   drawStaticMinimap(staticMap.getContext('2d'), BASE_SIZE);
 
   let fullMapOpen = false, currentAreaId = '', areaHideTimeout = null, dlgTimer = 0;
-  function toggleFullMap(force) { fullMapOpen = typeof force === 'boolean' ? force : !fullMapOpen; fullOverlay.classList.toggle('open', fullMapOpen); }
+  function toggleFullMap(force) {
+    fullMapOpen = typeof force === 'boolean' ? force : !fullMapOpen;
+    fullOverlay.classList.toggle('open', fullMapOpen);
+  }
   root.querySelector('#minimap-wrap').addEventListener('click', (e) => { e.stopPropagation(); toggleFullMap(); });
   fullOverlay.addEventListener('click', () => toggleFullMap(false));
   window.addEventListener('keydown', (e) => {
@@ -559,50 +641,96 @@ loadEl.style.display = 'none';
     if (e.code === 'Escape' && fullMapOpen) toggleFullMap(false);
   });
 
-  function setVisible(show) { root.classList.toggle('ui-hidden', !show); if (!show) { toggleFullMap(false); closeWeaponWheel(false); if (shopOpen) closeShop(); } }
+  function setVisible(show) {
+    root.classList.toggle('ui-hidden', !show);
+    if (!show) {
+      toggleFullMap(false);
+      closeWeaponWheel(false);
+      if (shopOpen) closeShop();
+    }
+  }
 
   function updateArea(area, bossShowing) {
     if (!area || area.id === currentAreaId) return;
-    currentAreaId = area.id; mmLabel.textContent = area.name.split(' ')[0];
+    currentAreaId = area.id;
+    mmLabel.textContent = area.name.split(' ')[0];
     if (bossShowing) return;
-    areaNameEl.textContent = area.name; areaSubEl.textContent = area.sub;
-    areaBanner.classList.remove('show'); void areaBanner.offsetWidth; areaBanner.classList.add('show');
+    areaNameEl.textContent = area.name;
+    areaSubEl.textContent = area.sub;
+    areaBanner.classList.remove('show');
+    void areaBanner.offsetWidth;
+    areaBanner.classList.add('show');
     if (areaHideTimeout) clearTimeout(areaHideTimeout);
     areaHideTimeout = setTimeout(() => areaBanner.classList.remove('show'), 2600);
   }
 
   function setBossBar(bossData) {
     if (bossData && bossData.hp > 0) {
-      areaBanner.classList.remove('show'); topBossBar.style.display = 'block';
+      areaBanner.classList.remove('show');
+      topBossBar.style.display = 'block';
       topBossName.textContent = bossData.name;
       const pct = Math.max(0, (bossData.hp / bossData.maxHp) * 100);
-      topBossFill.style.width = `${pct.toFixed(1)}%`; topBossChip.style.width = `${pct.toFixed(1)}%`;
+      topBossFill.style.width = `${pct.toFixed(1)}%`;
+      topBossChip.style.width = `${pct.toFixed(1)}%`;
       topBossPhase.textContent = bossData.phaseHint || '';
       topBossPhase.style.color = bossData.vulnerable ? '#66ffbb' : '#ffba73';
-    } else topBossBar.style.display = 'none';
+    } else {
+      topBossBar.style.display = 'none';
+      bossWarningEl.style.display = 'none';
+    }
+  }
+
+  function setBossWarning(text, isSafe = false) {
+    if (!text) {
+      bossWarningEl.style.display = 'none';
+      return;
+    }
+    bossWarningEl.textContent = text;
+    bossWarningEl.classList.toggle('safe', Boolean(isSafe));
+    bossWarningEl.style.display = 'inline-block';
   }
 
   function setInteract(text) {
-    if (text) { interactText.textContent = text; interactPrompt.style.display = 'block'; }
-    else interactPrompt.style.display = 'none';
+    if (text) {
+      interactText.textContent = text;
+      interactPrompt.style.display = 'block';
+    } else {
+      interactPrompt.style.display = 'none';
+    }
   }
 
   function setObjective(title, body, subLabel = '') {
-    if (!title) { storyBanner.style.display = 'none'; return; }
+    if (!title) {
+      storyBanner.style.display = 'none';
+      return;
+    }
     storyBanner.innerHTML = `<div class="obj-tag">OBJECTIVE</div><b>${title}</b><div>${body}</div>${subLabel ? `<div class="obj-sub">${subLabel}</div>` : ''}`;
     storyBanner.style.display = 'block';
   }
 
-  function showDialogue(text, duration = 5.0) { dlgBox.textContent = text; dlgBox.style.display = 'block'; dlgTimer = duration; }
+  function showDialogue(text, duration = 5.0) {
+    dlgBox.textContent = text;
+    dlgBox.style.display = 'block';
+    dlgTimer = duration;
+  }
+
   function tickDialogue(dt) {
-    if (dlgTimer > 0) { dlgTimer -= dt; if (dlgTimer <= 0) dlgBox.style.display = 'none'; }
-    if (tutTimer > 0) { tutTimer -= dt; if (tutTimer <= 0) tutHintEl.style.display = 'none'; }
+    if (dlgTimer > 0) {
+      dlgTimer -= dt;
+      if (dlgTimer <= 0) dlgBox.style.display = 'none';
+    }
+    if (tutTimer > 0) {
+      tutTimer -= dt;
+      if (tutTimer <= 0) tutHintEl.style.display = 'none';
+    }
   }
 
   function updateStatus({ hp, maxHp, coins, weaponLabel, isRegening, horseAvailable }) {
     const pct = Math.max(0, Math.min(100, (hp / maxHp) * 100));
-    hpFill.style.width = `${pct.toFixed(1)}%`; hpChip.style.width = `${pct.toFixed(1)}%`;
-    hpFill.classList.toggle('crit', pct <= 30); hpFill.classList.toggle('warn', pct > 30 && pct <= 60);
+    hpFill.style.width = `${pct.toFixed(1)}%`;
+    hpChip.style.width = `${pct.toFixed(1)}%`;
+    hpFill.classList.toggle('crit', pct <= 30);
+    hpFill.classList.toggle('warn', pct > 30 && pct <= 60);
     hpFill.classList.toggle('regen', Boolean(isRegening));
     hpNum.textContent = `HP ${Math.ceil(hp)}/${maxHp}`;
     coinNum.textContent = `${coins} COINS`;
@@ -616,14 +744,21 @@ loadEl.style.display = 'none';
       relics.forEach((rl) => {
         if (rl.collected || !rl.group.visible) return;
         const [rx, ry] = toXY(rl.pos.x, rl.pos.z);
-        ctx.fillStyle = '#ffe07d'; ctx.beginPath(); ctx.arc(rx, ry, 3 * scale, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe07d';
+        ctx.beginPath();
+        ctx.arc(rx, ry, 3 * scale, 0, Math.PI * 2);
+        ctx.fill();
       });
     }
     if (objectivePos) {
       const [ox, oy] = toXY(objectivePos.x, objectivePos.z);
-      ctx.strokeStyle = '#ffe07d'; ctx.lineWidth = 1.8 * scale;
-      ctx.beginPath(); ctx.arc(ox, oy, 6 * scale, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ffe07d'; ctx.fillRect(ox - 1.5 * scale, oy - 1.5 * scale, 3 * scale, 3 * scale);
+      ctx.strokeStyle = '#ffe07d';
+      ctx.lineWidth = 1.8 * scale;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 6 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = '#ffe07d';
+      ctx.fillRect(ox - 1.5 * scale, oy - 1.5 * scale, 3 * scale, 3 * scale);
     }
     ctx.fillStyle = '#55ff66';
     mobs.forEach((m) => {
@@ -633,16 +768,26 @@ loadEl.style.display = 'none';
     });
     if (activeBoss && activeBoss.group.visible && activeBoss.hp > 0) {
       const [bx, by] = toXY(activeBoss.group.position.x, activeBoss.group.position.z);
-      ctx.fillStyle = '#ff5522'; ctx.fillRect(bx - 3 * scale, by - 3 * scale, 6 * scale, 6 * scale);
+      ctx.fillStyle = '#ff5522';
+      ctx.fillRect(bx - 3 * scale, by - 3 * scale, 6 * scale, 6 * scale);
     }
     if (horseAvailable && !isMounted) {
       const [hx, hy] = toXY(horsePos.x, horsePos.z);
-      ctx.fillStyle = '#e8f1fa'; ctx.fillRect(hx - 2.2 * scale, hy - 2.2 * scale, 4.4 * scale, 4.4 * scale);
+      ctx.fillStyle = '#e8f1fa';
+      ctx.fillRect(hx - 2.2 * scale, hy - 2.2 * scale, 4.4 * scale, 4.4 * scale);
     }
     const [px, py] = toXY(playerPos.x, playerPos.z);
-    ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(Math.sin(playerYaw), -Math.cos(playerYaw)));
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(Math.atan2(Math.sin(playerYaw), -Math.cos(playerYaw)));
     ctx.fillStyle = '#66ffee';
-    ctx.beginPath(); ctx.moveTo(0, -6 * scale); ctx.lineTo(4 * scale, 4.5 * scale); ctx.lineTo(0, 2 * scale); ctx.lineTo(-4 * scale, 4.5 * scale); ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0, -6 * scale);
+    ctx.lineTo(4 * scale, 4.5 * scale);
+    ctx.lineTo(0, 2 * scale);
+    ctx.lineTo(-4 * scale, 4.5 * scale);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
 
@@ -654,23 +799,54 @@ loadEl.style.display = 'none';
     const sy = Math.max(0, Math.min(BASE_SIZE - viewPx, ((cz + WORLD_HALF) / span) * BASE_SIZE - viewPx / 2));
 
     mmCtx.drawImage(staticMap, sx, sy, viewPx, viewPx, 0, 0, MINI_SIZE, MINI_SIZE);
-    const toMini = (wx, wz) => [((((wx + WORLD_HALF) / span) * BASE_SIZE - sx) / viewPx) * MINI_SIZE, ((((wz + WORLD_HALF) / span) * BASE_SIZE - sy) / viewPx) * MINI_SIZE];
+    const toMini = (wx, wz) => [
+      ((((wx + WORLD_HALF) / span) * BASE_SIZE - sx) / viewPx) * MINI_SIZE,
+      ((((wz + WORLD_HALF) / span) * BASE_SIZE - sy) / viewPx) * MINI_SIZE,
+    ];
     drawEntityMarkers(mmCtx, toMini, data, 1.0);
 
     if (fullMapOpen) {
       fullCtx.drawImage(staticMap, 0, 0);
-      drawEntityMarkers(fullCtx, (wx, wz) => [((wx + WORLD_HALF) / span) * BASE_SIZE, ((wz + WORLD_HALF) / span) * BASE_SIZE], data, 1.35);
+      drawEntityMarkers(
+        fullCtx,
+        (wx, wz) => [((wx + WORLD_HALF) / span) * BASE_SIZE, ((wz + WORLD_HALF) / span) * BASE_SIZE],
+        data,
+        1.35
+      );
     }
   }
 
   return {
-    setVisible, updateArea, resetArea() { currentAreaId = ''; areaBanner.classList.remove('show'); },
-    setBossBar, setInteract, setObjective, showDialogue, tickDialogue,
-    showTutorialHint, hideTutorialHint, setBiomeAtmosphere,
-    updateLoadingScreen, hideLoadingScreen, setLoadingSkipHandler,
-    updateStatus, updateMinimap, spawnFloatText, updateFloatTexts, updateLockReticle,
-    triggerDamageUI, triggerHealFlash, openWeaponWheel, closeWeaponWheel,
-    openShop, closeShop, openShowcase, closeShowcase, showDefeatBanner, playEndingCredits,
+    setVisible,
+    updateArea,
+    resetArea() { currentAreaId = ''; areaBanner.classList.remove('show'); },
+    setBossBar,
+    setBossWarning,
+    setInteract,
+    setObjective,
+    showDialogue,
+    tickDialogue,
+    showTutorialHint,
+    hideTutorialHint,
+    setBiomeAtmosphere,
+    updateLoadingScreen,
+    hideLoadingScreen,
+    setLoadingSkipHandler,
+    updateStatus,
+    updateMinimap,
+    spawnFloatText,
+    updateFloatTexts,
+    updateLockReticle,
+    triggerDamageUI,
+    triggerHealFlash,
+    openWeaponWheel,
+    closeWeaponWheel,
+    openShop,
+    closeShop,
+    openShowcase,
+    closeShowcase,
+    showDefeatBanner,
+    playEndingCredits,
     isBlockingInput() { return shopOpen || fullMapOpen || creditsActive || showcaseOpen; },
     isShopOpen() { return shopOpen; },
     isWheelOpen() { return wheelOpen; },
